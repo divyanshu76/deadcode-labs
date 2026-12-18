@@ -4,6 +4,7 @@ import { absoluteUrl } from "@/lib/seo";
 
 const LEGAL_PATHS = [
   "/privacy-policy",
+  "/dark/privacy-policy",
   "/terms-and-conditions",
   "/cookie-policy",
   "/service-terms",
