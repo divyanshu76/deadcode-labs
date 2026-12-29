@@ -84,7 +84,7 @@ export async function POST(request: Request) {
         if (started) {
           send({ type: "error", message: "The connection dropped before I finished. Please try again." });
         } else {
-          send({ type: "text", text: offlineAnswer(messages[messages.length - 1].content, knowledge) });
+          send({ type: "text", text: offlineAnswer(messages, knowledge) });
           send({ type: "done", limited: true });
         }
       }

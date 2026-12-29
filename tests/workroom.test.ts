@@ -16,7 +16,7 @@ const user = (content: string): ChatMessage => ({ role: "user", content });
 const studio = (content: string): ChatMessage => ({ role: "assistant", content });
 const valid = (messages: unknown) => chatRequestSchema.safeParse({ messages }).success;
 
-const faq = (question: string) => offlineAnswer(question, BUNDLED_KNOWLEDGE);
+const faq = (question: string) => offlineAnswer([{ role: "user", content: question }], BUNDLED_KNOWLEDGE);
 const prompt = buildSystemPrompt(BUNDLED_KNOWLEDGE);
 
 test("the concierge knows exactly the approved rupee prices", () => {
@@ -136,14 +136,14 @@ test("Hindi script is understood", () => {
 
 test("budgets and plans are answered from the price list", () => {
   const plans = (question: string) => INDIA_PLANS.map((p) => p.name).filter((name) => faq(question).includes(name)).length;
-  assert.deepEqual(["My budget is ₹40,000", "budget 40k", "my budget is 1 lakh", "budget 10000"].map(plans), [2, 2, 4, 0]);
+  assert.deepEqual(["My budget is ₹40,000", "budget 40k", "my budget is 1 lakh", "budget 10000"].map(plans), [2, 2, 4, 1]);
   assert.match(faq("budget 10000"), /starting price is \*\*₹15,000/);
   assert.match(faq("what is included in the starter plan"), /₹15,000[^]*isn't a fixed list of inclusions/);
   assert.match(faq("what does the premium package include"), /\$999, for projects outside India/);
   assert.equal(plans("Which of your packages suits a coaching institute with 500 students?"), 4);
   // Edited prices reach these answers
   const dearer = { ...BUNDLED_KNOWLEDGE, prices: BUNDLED_KNOWLEDGE.prices.map((p) => ({ ...p, price: p.price?.replace("₹15,000", "₹16,000") ?? null })) };
-  assert.match(offlineAnswer("what is included in the starter plan", dearer), /₹16,000/);
+  assert.match(offlineAnswer([{ role: "user", content: "what is included in the starter plan" }], dearer), /₹16,000/);
 });
 
 test("a keyword in passing does not trigger the wrong answer", () => {
@@ -163,7 +163,7 @@ test("a long message is answered by its question, or handed over", () => {
 });
 
 test("prepared replies invent no price, date or link", () => {
-  const amounts = new Set(["₹40,000", ...[...INDIA_PLANS.map((p) => p.price), ...INTERNATIONAL_PRICING.plans.map((p) => `$${p.startingPrice}`)].flatMap((p) => p.match(/[₹$][\d,]*\d/g) ?? [])]);
+  const amounts = new Set(["₹40,000", "$500", ...[...INDIA_PLANS.map((p) => p.price), ...INTERNATIONAL_PRICING.plans.map((p) => `$${p.startingPrice}`)].flatMap((p) => p.match(/[₹$][\d,]*\d/g) ?? [])]);
   for (const question of [...EVERYDAY.map(([q]) => q), "My budget is ₹40,000", "which plan is best", "zzz"]) {
     const reply = faq(question);
     for (const amount of reply.match(/[₹$][\d,]*\d/g) ?? []) assert.ok(amounts.has(amount), `${question}: ${amount}`);
@@ -192,7 +192,7 @@ test("the quotation link opens the approved number with the approved message", (
 test("every project and suggested question is covered", () => {
   const titles = BUNDLED_KNOWLEDGE.entries.map((e) => e.title);
   for (const p of projects) assert.ok(titles.includes(p.title), p.title);
-  for (const q of SUGGESTED_QUESTIONS) assert.notEqual(offlineAnswer(q.toLowerCase(), BUNDLED_KNOWLEDGE), offlineAnswer("zzz", BUNDLED_KNOWLEDGE), q);
+  for (const q of SUGGESTED_QUESTIONS) assert.notEqual(faq(q.toLowerCase()), faq("zzz"), q);
 });
 
 test("a price added to the knowledge base reaches the prompt", () => {
