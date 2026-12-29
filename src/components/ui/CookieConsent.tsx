@@ -16,30 +16,31 @@ const defaultConsent: ConsentState = {
   marketing: false,
 };
 
+/** The visitor's saved choice, or null when there isn't a readable one. */
+function savedConsent(): ConsentState | null {
+  try {
+    const stored = localStorage.getItem("deadcode-cookie-consent");
+    return stored ? { ...defaultConsent, ...JSON.parse(stored) } : null;
+  } catch {
+    return null;
+  }
+}
+
 export function CookieConsent() {
   const [isVisible, setIsVisible] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [consent, setConsent] = useState<ConsentState>(defaultConsent);
-  const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
-    setIsMounted(true);
-    const stored = localStorage.getItem("deadcode-cookie-consent");
-    if (!stored) {
-      // Small delay before showing banner
-      const t = setTimeout(() => setIsVisible(true), 1500);
-      return () => clearTimeout(t);
-    } else {
-      try {
-        setConsent(JSON.parse(stored));
-      } catch (e) {
-        setIsVisible(true);
-      }
-    }
+    if (savedConsent()) return;
+    // Small delay before showing banner
+    const t = setTimeout(() => setIsVisible(true), 1500);
+    return () => clearTimeout(t);
   }, []);
 
   useEffect(() => {
     const handleOpenSettings = () => {
+      setConsent(savedConsent() ?? defaultConsent);
       setIsVisible(true);
       setShowSettings(true);
     };
@@ -57,8 +58,6 @@ export function CookieConsent() {
   const acceptAll = () => saveConsent({ necessary: true, analytics: true, marketing: true });
   const rejectOptional = () => saveConsent({ necessary: true, analytics: false, marketing: false });
   
-  if (!isMounted) return null;
-
   return (
     <AnimatePresence>
       {isVisible && (
@@ -66,21 +65,18 @@ export function CookieConsent() {
           initial={{ y: 100, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 100, opacity: 0, transition: { duration: 0.3 } }}
-          className="fixed bottom-4 left-4 right-4 md:left-auto md:right-8 md:bottom-8 md:w-[440px] z-[9999]"
+          className="fixed bottom-4 left-4 right-4 md:left-8 md:right-auto md:bottom-8 md:w-[440px] z-[9999]"
         >
-          <div className="glass-elevated border border-white/10 p-6 md:p-7 rounded-[26px] shadow-[0_24px_60px_rgba(0,0,0,0.55)] flex flex-col gap-4 text-ink backdrop-blur-2xl">
+          <div className="tone-peach clay flex max-h-[calc(100dvh-32px)] flex-col gap-4 overflow-y-auto rounded-[30px] p-6 md:p-7">
             
             {!showSettings ? (
               <>
                 <div>
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <span className="w-2 h-2 rounded-full bg-signal" />
-                    <h3 className="font-display font-bold text-lg text-ink tracking-tight">We value your privacy</h3>
-                  </div>
-                  <p className="text-[13.5px] text-ink-soft leading-relaxed">
+                  <h3 className="title mb-2 text-[21px]">We value your privacy</h3>
+                  <p className="text-[15px] leading-relaxed text-ink-soft">
                     We use strictly necessary cookies to ensure our digital platform operates properly. We do not deploy intrusive advertising cookies without your explicit consent. 
                     Read our{" "}
-                    <a href="/cookie-policy" className="text-signal-bright font-semibold underline underline-offset-2 hover:text-signal-dark transition-colors">
+                    <a href="/cookie-policy" className="font-semibold text-accent underline underline-offset-2">
                       Cookie Policy
                     </a>{" "}
                     for full transparency.
@@ -91,32 +87,32 @@ export function CookieConsent() {
                   <Button 
                     variant="default" 
                     onClick={acceptAll} 
-                    className="flex-1 text-sm h-11 bg-signal text-white hover:bg-signal-dark font-semibold rounded-full shadow-md"
+                    className="min-h-12 flex-1"
                   >
                     Accept All
                   </Button>
                   <Button 
                     variant="outline" 
                     onClick={rejectOptional} 
-                    className="flex-1 text-sm h-11 border-silver/50 text-ink hover:bg-white/[0.08] font-semibold rounded-full"
+                    className="min-h-12 flex-1"
                   >
                     Reject Optional
                   </Button>
                 </div>
                 <button 
                   onClick={() => setShowSettings(true)}
-                  className="text-xs font-mono font-medium text-ink-muted hover:text-signal-bright underline-offset-4 hover:underline mt-0.5 self-center transition-colors"
+                  className="self-center rounded px-2 py-1 text-[15px] font-medium text-ink-soft underline underline-offset-4"
                 >
                   Customize Settings
                 </button>
               </>
             ) : (
               <>
-                <div className="flex items-center justify-between pb-3 border-b border-white/10">
-                  <h3 className="font-display font-bold text-lg text-ink">Cookie Settings</h3>
+                <div className="flex items-center justify-between pb-3 border-b border-line">
+                  <h3 className="title text-[21px]">Cookie Settings</h3>
                   <button 
                     onClick={() => setShowSettings(false)} 
-                    className="text-ink-muted hover:text-ink p-1 text-base font-bold transition-colors"
+                    className="clay-btn-soft flex h-10 w-10 items-center justify-center rounded-full text-base"
                     aria-label="Close settings"
                   >
                     ✕
@@ -124,20 +120,20 @@ export function CookieConsent() {
                 </div>
                 
                 <div className="space-y-4 my-1">
-                  <div className="flex items-start justify-between gap-4 p-3 rounded-xl bg-white/[0.04] border border-white/10">
+                  <div className="flex items-start justify-between gap-4 clay-well rounded-[18px] p-4">
                     <div>
-                      <h4 className="text-sm font-semibold text-ink">Strictly Necessary</h4>
-                      <p className="text-xs text-ink-soft mt-1">Essential for site security, navigation, and session continuity. Always active.</p>
+                      <h4 className="text-base font-semibold text-ink">Strictly Necessary</h4>
+                      <p className="mt-1 text-sm text-ink-soft">Essential for site security, navigation, and session continuity. Always active.</p>
                     </div>
-                    <span className="text-[11px] font-mono font-bold text-emerald-800 px-2.5 py-1 bg-emerald-100 rounded-full border border-emerald-200 shrink-0">
+                    <span className="clay-sm shrink-0 rounded-full px-3 py-1 text-sm font-semibold">
                       Active
                     </span>
                   </div>
                   
-                  <div className="flex items-start justify-between gap-4 p-3 rounded-xl bg-white/[0.04] border border-white/10">
+                  <div className="flex items-start justify-between gap-4 clay-well rounded-[18px] p-4">
                     <div>
-                      <h4 className="text-sm font-semibold text-ink">Analytics & Performance</h4>
-                      <p className="text-xs text-ink-soft mt-1">Anonymous telemetry to measure speed and platform reliability.</p>
+                      <h4 className="text-base font-semibold text-ink">Analytics & Performance</h4>
+                      <p className="mt-1 text-sm text-ink-soft">Anonymous telemetry to measure speed and platform reliability.</p>
                     </div>
                     <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5">
                       <input 
@@ -146,14 +142,14 @@ export function CookieConsent() {
                         checked={consent.analytics}
                         onChange={(e) => setConsent(c => ({ ...c, analytics: e.target.checked }))}
                       />
-                      <div className="w-10 h-5 bg-white/15 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-signal"></div>
+                      <div className="h-7 w-12 rounded-full bg-dusty shadow-[inset_2px_3px_5px_rgba(84,58,68,0.4)] transition-colors after:absolute after:left-1 after:top-1 after:h-5 after:w-5 after:rounded-full after:bg-ivory after:shadow-[inset_-1px_-2px_3px_rgba(168,122,124,0.5),1px_2px_4px_rgba(84,58,68,0.5)] after:transition-transform peer-checked:bg-[#7B505A] peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent"></div>
                     </label>
                   </div>
                   
-                  <div className="flex items-start justify-between gap-4 p-3 rounded-xl bg-white/[0.04] border border-white/10">
+                  <div className="flex items-start justify-between gap-4 clay-well rounded-[18px] p-4">
                     <div>
-                      <h4 className="text-sm font-semibold text-ink">Marketing & Advertising</h4>
-                      <p className="text-xs text-ink-soft mt-1">Used to evaluate audience engagement. Disabled by default.</p>
+                      <h4 className="text-base font-semibold text-ink">Marketing & Advertising</h4>
+                      <p className="mt-1 text-sm text-ink-soft">Used to evaluate audience engagement. Disabled by default.</p>
                     </div>
                     <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5">
                       <input 
@@ -162,7 +158,7 @@ export function CookieConsent() {
                         checked={consent.marketing}
                         onChange={(e) => setConsent(c => ({ ...c, marketing: e.target.checked }))}
                       />
-                      <div className="w-10 h-5 bg-white/15 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-signal"></div>
+                      <div className="h-7 w-12 rounded-full bg-dusty shadow-[inset_2px_3px_5px_rgba(84,58,68,0.4)] transition-colors after:absolute after:left-1 after:top-1 after:h-5 after:w-5 after:rounded-full after:bg-ivory after:shadow-[inset_-1px_-2px_3px_rgba(168,122,124,0.5),1px_2px_4px_rgba(84,58,68,0.5)] after:transition-transform peer-checked:bg-[#7B505A] peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent"></div>
                     </label>
                   </div>
                 </div>
@@ -171,7 +167,7 @@ export function CookieConsent() {
                   <Button 
                     variant="default" 
                     onClick={() => saveConsent(consent)} 
-                    className="flex-1 text-sm h-11 bg-signal text-white hover:bg-signal-dark font-semibold rounded-full shadow-md"
+                    className="min-h-12 flex-1"
                   >
                     Save Preferences
                   </Button>

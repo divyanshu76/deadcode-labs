@@ -10,7 +10,7 @@ type TiltCardProps = Omit<ComponentProps<typeof motion.div>, "children"> & {
   children?: ReactNode;
   /** Maximum rotation in degrees at the card's edge. Keep small — this is depth, not a gimmick. */
   maxTilt?: number;
-  /** Render the pointer-following specular sheen. */
+  /** Render the pointer-following highlight. */
   sheen?: boolean;
 };
 
@@ -20,7 +20,7 @@ type TiltCardProps = Omit<ComponentProps<typeof motion.div>, "children"> & {
  * hover / keyboard focus; reduced-motion users get no tilt.
  *
  * The lift uses the standalone CSS `translate` property so it never competes
- * with the `transform` Framer Motion writes for reveals and tilt.
+ * with the `transform` Motion writes for reveals and tilt.
  */
 export function TiltCard({
   maxTilt = 4,
@@ -64,7 +64,7 @@ export function TiltCard({
       onPointerLeave={handlePointerLeave}
       style={{ ...style, rotateX, rotateY, transformPerspective: 1000 }}
       className={cn(
-        "group relative [translate:0_var(--lift,0px)] transition-[translate] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-safe:hover:[--lift:-4px] motion-safe:focus-within:[--lift:-4px]",
+        "group relative [translate:0_var(--lift,0px)] [transition-property:translate,box-shadow] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-safe:hover:[--lift:-6px] motion-safe:focus-within:[--lift:-6px]",
         className
       )}
     >

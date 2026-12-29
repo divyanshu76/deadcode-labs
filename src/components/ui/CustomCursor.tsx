@@ -1,9 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+
+/** A mouse or trackpad, and no request for reduced motion. */
+const QUERY = "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
+const subscribe = (onChange: () => void) => {
+  const media = window.matchMedia(QUERY);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+};
 
 export function CustomCursor() {
-  const [isMobile, setIsMobile] = useState(true);
+  const enabled = useSyncExternalStore(subscribe, () => window.matchMedia(QUERY).matches, () => false);
 
   // References for direct DOM manipulation to bypass React state for high-frequency updates
   const cursorRef = useRef<HTMLDivElement>(null);
@@ -18,16 +26,9 @@ export function CustomCursor() {
   const isProjectHover = useRef(false);
 
   useEffect(() => {
-    // Check if device is fine pointer (desktop)
-    const mediaQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    
-    if (!mediaQuery.matches || prefersReducedMotion) {
-      setIsMobile(true);
-      return;
-    }
-    
-    setIsMobile(false);
+    if (!enabled) return;
+    // The native cursor is hidden (globals.css) only while this one is running.
+    document.documentElement.dataset.cursor = "custom";
     
     const onMouseMove = (e: MouseEvent) => {
       targetPosition.current = { x: e.clientX, y: e.clientY };
@@ -56,16 +57,14 @@ export function CustomCursor() {
       
       const size = p ? "60px" : h ? "52px" : "36px";
       const opacity = v ? "1" : "0";
-      const borderColor = p ? "rgba(225, 6, 0, 0.4)" : "rgba(225, 6, 0, 0.65)";
-      const bg = p ? "rgba(42, 42, 42, 0.5)" : "transparent";
-      const blur = p ? "blur(4px)" : "none";
-      
+      const borderColor = p ? "rgba(251, 240, 233, 0.9)" : "rgba(168, 122, 124, 0.95)";
+      const bg = p ? "rgba(60, 47, 58, 0.82)" : "transparent";
+            
       cursorRef.current.style.width = size;
       cursorRef.current.style.height = size;
       cursorRef.current.style.opacity = opacity;
       cursorRef.current.style.borderColor = borderColor;
       cursorRef.current.style.backgroundColor = bg;
-      cursorRef.current.style.backdropFilter = blur;
       
       const span = cursorRef.current.querySelector("span");
       if (span) {
@@ -119,42 +118,43 @@ export function CustomCursor() {
     document.addEventListener("mouseover", handleMouseOver, { passive: true });
 
     return () => {
+      delete document.documentElement.dataset.cursor;
       window.removeEventListener("mousemove", onMouseMove);
       document.removeEventListener("mouseleave", onMouseLeave);
       document.removeEventListener("mouseenter", onMouseEnter);
       document.removeEventListener("mouseover", handleMouseOver);
       cancelAnimationFrame(requestRef.current);
     };
-  }, []); // Empty dependency array: NEVER tears down loop!
+  }, [enabled]);
 
-  if (isMobile) return null;
+  if (!enabled) return null;
 
   return (
     <>
       {/* Outer Ring */}
       <div
         ref={cursorRef}
-        className="fixed top-0 left-0 pointer-events-none z-[9999] rounded-full border transition-all duration-300 ease-out flex items-center justify-center"
+        className="fixed top-0 left-0 pointer-events-none z-[9999] rounded-full border-2 transition-all duration-300 ease-out flex items-center justify-center"
         style={{
           width: "36px",
           height: "36px",
           opacity: 0,
-          borderColor: "rgba(225, 6, 0, 0.65)",
+          borderColor: "rgba(168, 122, 124, 0.95)",
           backgroundColor: "transparent",
         }}
       >
         <span 
-          className="font-mono text-[9px] tracking-widest text-signal-bright font-bold transition-opacity duration-200"
+          className="text-[12px] text-ivory font-semibold transition-opacity duration-200"
           style={{ opacity: 0 }}
         >
-          VIEW
+          View
         </span>
       </div>
 
       {/* Inner Dot */}
       <div
         ref={dotRef}
-        className="fixed top-0 left-0 w-[6px] h-[6px] bg-signal rounded-full pointer-events-none z-[10000] transition-opacity duration-200"
+        className="fixed top-0 left-0 w-[6px] h-[6px] bg-plum rounded-full pointer-events-none ring-1 ring-peach z-[10000] transition-opacity duration-200"
         style={{ opacity: 0 }}
       />
     </>

@@ -9,21 +9,13 @@ interface LegalLayoutProps {
 
 export function LegalLayout({ title, lastUpdated, children }: LegalLayoutProps) {
   return (
-    <div className="pt-28 pb-20 md:pt-36 md:pb-28 min-h-screen relative z-10">
-      <Container className="max-w-4xl relative z-10">
-        <div className="glass-soft p-6 sm:p-10 md:p-14 lg:p-16 rounded-[28px] md:rounded-[36px] border border-white/10 shadow-[0_24px_60px_rgba(0,0,0,0.4)]">
-          <div className="mb-8 md:mb-12 pb-6 md:pb-8 border-b border-white/10">
-            <span className="font-mono text-xs tracking-[0.25em] uppercase text-signal-bright font-semibold block mb-2">
-              LEGAL & GOVERNANCE
-            </span>
-            <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-ink mb-3 leading-[1.1]">
-              {title}
-            </h1>
-            <p className="text-xs sm:text-sm font-mono text-ink-muted">Last Updated: {lastUpdated}</p>
-          </div>
-          <div className="space-y-8 text-ink-soft leading-relaxed text-sm sm:text-base md:text-[17px]">
-            {children}
-          </div>
+    <div className="tone-ivory bg-[linear-gradient(to_bottom_in_oklab,var(--dusty),var(--ivory)_440px)] pb-24 pt-32 md:pb-32 md:pt-44">
+      <Container className="max-w-[1000px]">
+        <span className="label tone-dusty">Legal & Governance</span>
+        <h1 className="display mt-5 text-[length:clamp(36px,5.6vw,72px)]">{title}</h1>
+        <p className="mt-5 text-base text-mauve">Last Updated: {lastUpdated}</p>
+        <div className="clay mt-10 space-y-10 rounded-[32px] p-6 text-[17px] leading-[1.7] text-ink-soft sm:p-10 md:mt-14 md:rounded-[44px] md:p-16 [&_li]:marker:text-accent">
+          {children}
         </div>
       </Container>
     </div>
@@ -32,9 +24,9 @@ export function LegalLayout({ title, lastUpdated, children }: LegalLayoutProps) 
 
 export function LegalSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="space-y-3.5">
-      <h2 className="text-lg sm:text-xl md:text-2xl font-bold text-ink tracking-tight">{title}</h2>
-      <div className="space-y-3.5 text-ink-soft leading-relaxed">{children}</div>
+    <section className="space-y-4">
+      <h2 className="title text-[22px] text-ink md:text-[26px]">{title}</h2>
+      <div className="max-w-[68ch] space-y-4">{children}</div>
     </section>
   );
 }

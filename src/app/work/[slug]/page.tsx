@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
+import { ArrowLeft, Check, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { Container } from "@/components/ui/Container";
@@ -72,159 +72,104 @@ export default async function ProjectPage({ params }: Props) {
   ];
 
   return (
-    <div className="min-h-screen bg-background">
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdString(jsonLd) }}
       />
 
-      <article className="pt-32 md:pt-48 pb-24 md:pb-40">
+      <article className="tone-ivory bg-[linear-gradient(to_bottom_in_oklab,var(--dusty)_0,var(--dusty)_420px,var(--ivory)_1100px)] pb-24 pt-32 md:pb-32 md:pt-40">
         <Container>
-          <div className="mb-12">
-            <Link 
-              href="/work" 
-              className="inline-flex items-center text-sm font-medium text-secondary hover:text-foreground transition-colors mb-8"
-            >
-              <ArrowLeft className="mr-2 h-4 w-4" />
+          <div className="tone-dusty">
+            <Link href="/work" className="clay-btn-soft inline-flex h-11 items-center gap-2 rounded-full px-5 text-[15px] font-medium">
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Back to work
             </Link>
+            <p className="mt-10 text-[17px] text-ink-soft md:mt-14">{project.category}</p>
+            <h1 className="display mt-3 text-[length:clamp(48px,9vw,140px)]">{project.title}</h1>
+            <div className="mt-8 grid gap-8 lg:grid-cols-12 lg:items-end">
+              <p className="max-w-2xl text-[19px] leading-relaxed text-ink md:text-[23px] lg:col-span-7">{project.shortDescription}</p>
+              <div className="flex flex-col items-start gap-5 lg:col-span-5 lg:items-end">
+                {liveSite && (
+                  <Button asChild size="lg">
+                    <a href={liveSite} target="_blank" rel="noopener noreferrer">
+                      Visit Live Site
+                      <ExternalLink className="h-[18px] w-[18px]" aria-hidden="true" />
+                      <span className="sr-only">(opens in a new tab)</span>
+                    </a>
+                  </Button>
+                )}
+                <ul aria-label="Technology" className="flex flex-wrap gap-2 lg:justify-end">
+                  {project.technology.map((tech) => (
+                    <li key={tech} className="clay-sm rounded-full px-4 py-2 text-sm font-medium">
+                      {tech}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
           </div>
 
-          {/* Hero Section */}
-          <div className="max-w-4xl mb-16 md:mb-24">
-            <p className="text-accent-light font-mono text-sm tracking-widest uppercase mb-6">
-              {project.category}
-            </p>
-            <h1 className="text-5xl md:text-7xl lg:text-[90px] font-bold tracking-tighter mb-8 leading-[1.1]">
-              {project.title}
-            </h1>
-            <p className="text-xl md:text-2xl text-secondary leading-relaxed mb-10 max-w-2xl">
-              {project.shortDescription}
-            </p>
+          <div className="tone-peach clay mt-12 rounded-[30px] p-2.5 md:mt-16 md:rounded-[52px] md:p-5">
+            {project.image ? (
+              <div className="relative aspect-[16/10] overflow-hidden rounded-[21px] md:rounded-[34px]">
+                <Image
+                  src={project.image}
+                  alt={`The ${project.title} website on a desktop browser and a phone`}
+                  fill
+                  sizes="(max-width: 1400px) 94vw, 1300px"
+                  className="object-cover"
+                  preload
+                />
+                <span className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_4px_6px_14px_rgba(60,47,58,0.38)]" aria-hidden="true" />
+              </div>
+            ) : (
+              <div className="clay-well flex aspect-video items-center justify-center rounded-[21px] p-8 md:rounded-[34px]" aria-hidden="true">
+                <span className="display text-center text-[length:clamp(36px,8vw,110px)]">{project.title}</span>
+              </div>
+            )}
+          </div>
 
-            <div className="flex flex-wrap gap-6 items-center">
-              {liveSite && (
-                <Button asChild size="lg" className="h-14 px-8 text-base">
-                  <a href={liveSite} target="_blank" rel="noopener noreferrer">
-                    Visit Live Site <ExternalLink className="ml-2 h-5 w-5" aria-hidden="true" />
-                    <span className="sr-only">(opens in a new tab)</span>
-                  </a>
-                </Button>
-              )}
-              <div className="flex flex-wrap gap-2">
-                {project.technology.map((tech) => (
-                  <span 
-                    key={tech} 
-                    className="text-xs font-semibold tracking-wider uppercase px-4 py-2 bg-surface border border-border/50 rounded-full text-foreground/80"
-                  >
-                    {tech}
+          <div className="mt-20 grid grid-cols-1 gap-x-14 gap-y-5 md:mt-28 lg:grid-cols-12">
+            <h2 className="title text-[24px] lg:col-span-4 lg:text-[28px]">The Challenge</h2>
+            <p className="max-w-[60ch] text-[20px] leading-[1.6] text-ink md:text-[26px] lg:col-span-8">{project.challenge}</p>
+
+            <h2 className="title mt-12 text-[24px] md:mt-20 lg:col-span-4 lg:text-[28px]">The Approach</h2>
+            <p className="max-w-[62ch] text-[18px] leading-[1.7] text-ink-soft md:text-[21px] lg:col-span-8 lg:mt-20">{project.approach}</p>
+
+            <h2 className="title mt-12 text-[24px] md:mt-20 lg:col-span-4 lg:text-[28px]">Key Features</h2>
+            <ul className="grid gap-3.5 lg:col-span-8 lg:mt-20">
+              {project.features.map((feature) => (
+                <li key={feature} className="tone-peach clay flex items-center gap-4 rounded-[22px] px-5 py-4 text-[17px] font-medium md:text-[19px]">
+                  <span className="clay-btn flex h-7 w-7 shrink-0 items-center justify-center rounded-full" aria-hidden="true">
+                    <Check className="h-4 w-4" strokeWidth={3} />
                   </span>
-                ))}
-              </div>
-            </div>
+                  {feature}
+                </li>
+              ))}
+            </ul>
           </div>
 
-          {/* Hero Visual Fallback */}
-          {project.image ? (
-            <div className="aspect-[16/10] md:aspect-video w-full rounded-[2rem] overflow-hidden mb-24 md:mb-40 shadow-2xl relative border border-white/40">
-              <Image 
-                src={project.image}
-                alt={`${project.title} screenshot`}
-                fill
-                sizes="(max-width: 768px) 100vw, 80vw"
-                className="object-cover"
-                priority
-              />
-            </div>
-          ) : (
-            <div className="aspect-video w-full rounded-[2rem] overflow-hidden bg-foreground text-background flex items-center justify-center mb-24 md:mb-40 shadow-2xl relative">
-              <div className="absolute inset-0 bg-gradient-to-br from-accent/10 to-transparent pointer-events-none opacity-50"></div>
-              <div className="text-center p-8 relative z-10">
-                <span className="text-xl md:text-3xl font-mono tracking-widest uppercase opacity-20 block mb-6">
-                  {project.category}
-                </span>
-                <h2 className="text-4xl md:text-7xl font-bold tracking-tighter opacity-80">
-                  {project.title}
-                </h2>
-              </div>
-            </div>
-          )}
-
-          {/* Content Details */}
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-12 md:gap-24">
-            <div className="md:col-span-4">
-              <h2 className="text-sm font-mono tracking-widest uppercase text-secondary mb-4 border-b border-border pb-4">
-                The Challenge
-              </h2>
-            </div>
-            <div className="md:col-span-8">
-              <p className="text-xl md:text-3xl font-light leading-relaxed mb-24 text-foreground/90">
-                {project.challenge}
-              </p>
-            </div>
-
-            <div className="md:col-span-4">
-              <h2 className="text-sm font-mono tracking-widest uppercase text-secondary mb-4 border-b border-border pb-4">
-                The Approach
-              </h2>
-            </div>
-            <div className="md:col-span-8">
-              <p className="text-lg md:text-2xl font-light leading-relaxed mb-24 text-foreground/80">
-                {project.approach}
-              </p>
-            </div>
-
-            <div className="md:col-span-4">
-              <h2 className="text-sm font-mono tracking-widest uppercase text-secondary mb-4 border-b border-border pb-4">
-                Key Features
-              </h2>
-            </div>
-            <div className="md:col-span-8 mb-24">
-              <ul className="space-y-6">
-                {project.features.map((feature, i) => (
-                  <li key={i} className="flex items-start">
-                    <span className="text-accent font-mono mr-6">0{i + 1}</span>
-                    <span className="text-xl md:text-2xl font-medium">{feature}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
+          <nav aria-label="More projects" className="mt-24 grid grid-cols-1 gap-5 sm:grid-cols-2 md:mt-32">
+            {[
+              { project: prevProject, label: "Previous", tone: "tone-dusty" },
+              { project: nextProject, label: "Next", tone: "tone-plum sm:col-start-2 sm:text-right" },
+            ].map(
+              (item) =>
+                item.project && (
+                  <Link
+                    key={item.label}
+                    href={`/work/${item.project.slug}`}
+                    className={`${item.tone} clay clay-lift block rounded-[30px] p-7 motion-safe:hover:-translate-y-1 md:p-9`}
+                  >
+                    <span className="text-base text-ink-soft">{item.label}</span>
+                    <span className="display mt-2 block text-[length:clamp(28px,3.6vw,48px)]">{item.project.title}</span>
+                  </Link>
+                )
+            )}
+          </nav>
         </Container>
       </article>
-
-      {/* Navigation */}
-      <section className="border-t border-border bg-surface py-16 md:py-24">
-        <Container>
-          <div className="flex flex-col sm:flex-row justify-between items-center gap-8">
-            {prevProject ? (
-              <Link href={`/work/${prevProject.slug}`} className="group flex flex-col items-start w-full sm:w-1/2">
-                <span className="text-sm font-mono tracking-widest uppercase text-secondary mb-2 flex items-center">
-                  <ArrowLeft className="mr-2 h-4 w-4 transition-transform group-hover:-translate-x-1" />
-                  Previous
-                </span>
-                <span className="text-2xl md:text-3xl font-bold tracking-tight group-hover:text-accent transition-colors">
-                  {prevProject.title}
-                </span>
-              </Link>
-            ) : (
-              <div className="w-full sm:w-1/2"></div>
-            )}
-
-            {nextProject && (
-              <Link href={`/work/${nextProject.slug}`} className="group flex flex-col items-end w-full sm:w-1/2 text-right">
-                <span className="text-sm font-mono tracking-widest uppercase text-secondary mb-2 flex items-center">
-                  Next
-                  <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
-                </span>
-                <span className="text-2xl md:text-3xl font-bold tracking-tight group-hover:text-accent transition-colors">
-                  {nextProject.title}
-                </span>
-              </Link>
-            )}
-          </div>
-        </Container>
-      </section>
-    </div>
+    </>
   );
 }

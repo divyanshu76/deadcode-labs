@@ -1,154 +1,105 @@
 "use client";
 
-import { useRef } from "react";
-import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
+import { useRef, useState } from "react";
+import { motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring } from "motion/react";
+import { ClayIcon, type ClayIconName } from "@/components/ui/ClayIcon";
 import { Container } from "@/components/ui/Container";
-import { FileText, Compass, PenTool, Code2, ShieldCheck, Rocket } from "lucide-react";
+import { Reveal, Words } from "@/components/ui/Reveal";
+import { Section, type Tone } from "@/components/ui/Section";
+import { cn } from "@/lib/utils";
 
-const timeline = [
-  {
-    step: "01",
-    title: "Brief",
-    description: "Understand goals, target audience, and commercial requirements.",
-    icon: FileText,
-  },
-  {
-    step: "02",
-    title: "Strategy",
-    description: "Define technical structure, UX direction, and delivery milestones.",
-    icon: Compass,
-  },
-  {
-    step: "03",
-    title: "Design",
-    description: "Craft a bespoke, high-contrast editorial interface system.",
-    icon: PenTool,
-  },
-  {
-    step: "04",
-    title: "Build",
-    description: "Engineer scalable frontend and backend systems with zero bloat.",
-    icon: Code2,
-  },
-  {
-    step: "05",
-    title: "Refine",
-    description: "Rigorous performance, responsive, and cross-browser QA audits.",
-    icon: ShieldCheck,
-  },
-  {
-    step: "06",
-    title: "Launch",
-    description: "Production deployment, edge CDN caching, and continuous stewardship.",
-    icon: Rocket,
-  },
+const timeline: { title: string; description: string; icon: ClayIconName }[] = [
+  { title: "Brief", description: "Understand goals, target audience, and commercial requirements.", icon: "brief" },
+  { title: "Strategy", description: "Define technical structure, UX direction, and delivery milestones.", icon: "strategy" },
+  { title: "Design", description: "Craft a bespoke, high-contrast editorial interface system.", icon: "creative" },
+  { title: "Build", description: "Engineer scalable frontend and backend systems with zero bloat.", icon: "software" },
+  { title: "Refine", description: "Rigorous performance, responsive, and cross-browser QA audits.", icon: "security" },
+  { title: "Launch", description: "Production deployment, edge CDN caching, and continuous stewardship.", icon: "launch" },
 ];
 
-export function ProcessSection() {
-  const sectionRef = useRef<HTMLElement>(null);
-  const reducedMotion = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start 75%", "end 60%"] });
-  const scrolled = useTransform(scrollYProgress, [0, 1], [0, 1]);
-  // Reduced motion: show the completed line rather than animating it.
-  const progress = reducedMotion ? 1 : scrolled;
+/**
+ * The method as a channel pressed into the page that fills as you read. Each
+ * stage lifts out of the clay once the fill reaches it.
+ */
+export function ProcessSection({ from = "dusty", to }: { from?: Tone; to?: Tone }) {
+  const listRef = useRef<HTMLOListElement>(null);
+  const reducedMotion = useReducedMotion() ?? false;
+  const { scrollYProgress } = useScroll({ target: listRef, offset: ["start 62%", "end 62%"] });
+  const fill = useSpring(scrollYProgress, { stiffness: 140, damping: 30, restDelta: 0.001 });
+
+  const [reached, setReached] = useState(-1);
+  useMotionValueEvent(scrollYProgress, "change", (progress) => {
+    setReached(Math.floor(progress * timeline.length - 0.15));
+  });
 
   return (
-    <section ref={sectionRef} id="process" className="atmo atmo-silver-left py-14 md:py-24 relative z-10 border-t border-white/[0.06] overflow-hidden">
-      <Container>
-        <div className="max-w-3xl mb-10 md:mb-16">
-          <span className="chapter-label mb-4">
-            07 — METHODOLOGY
-          </span>
-          <motion.h2 
-            initial={{ opacity: 0, y: 15 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="font-display text-[length:clamp(40px,6vw,80px)] tracking-[-0.015em] text-ink leading-[1.02] mb-4"
-          >
-            The execution flow.
-          </motion.h2>
-          <p className="text-sm md:text-base text-ink-soft max-w-xl leading-relaxed">
-            We follow an engineering-first sprint methodology ensuring predictable velocity, zero communication friction, and exceptional delivery standards.
-          </p>
+    <Section id="process" tone="plum" from={from} to={to}>
+      <Container className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
+        <div className="lg:col-span-5">
+          <div className="lg:sticky lg:top-36">
+            <Reveal>
+              <span className="label">07 — Methodology</span>
+            </Reveal>
+            <h2 className="display mt-6 text-[length:clamp(40px,5.4vw,80px)]">
+              <Words text={"The execution\nflow."} />
+            </h2>
+            <Reveal delay={0.15}>
+              <p className="mt-6 max-w-md text-[17px] leading-relaxed text-ink-soft">
+                We follow an engineering-first sprint methodology ensuring predictable velocity, zero communication friction, and exceptional delivery standards.
+              </p>
+            </Reveal>
+          </div>
         </div>
 
-        {/* Process Timeline */}
-        <div className="relative">
-          {/* Desktop Horizontal Timeline */}
-          <div className="hidden lg:block relative">
-            <div className="absolute top-[2.75rem] left-0 right-0 h-[2px] bg-white/[0.12]"></div>
-            {/* Red progress follows the reader through the stages (scroll-linked, no scroll-jacking) */}
-            <div className="absolute top-[2.75rem] left-0 right-0 h-[2px] overflow-hidden" aria-hidden="true">
-              <motion.div style={{ scaleX: progress }} className="absolute inset-0 origin-left bg-signal-gradient" />
-            </div>
-
-            <div className="grid grid-cols-6 gap-5 relative z-10">
-              {timeline.map((item, index) => {
-                const Icon = item.icon;
-                return (
-                  <motion.div
-                    key={item.step}
-                    initial={{ opacity: 0, y: 15 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: 0.2 + (index * 0.08) }}
-                    className="relative group pr-2"
+        <ol ref={listRef} className="relative flex flex-col gap-5 md:gap-6 lg:col-span-7">
+          <li aria-hidden="true" className="clay-well absolute bottom-10 left-[5px] top-10 w-3 overflow-hidden rounded-full p-[3px] md:left-[9px]">
+            <motion.span
+              style={{ scaleY: reducedMotion ? 1 : fill }}
+              className="block h-full w-full origin-top rounded-full bg-linear-to-b from-ivory to-dusty"
+            />
+          </li>
+          {timeline.map((item, index) => {
+            const active = reducedMotion || index <= reached;
+            return (
+              <li key={item.title} className="relative pl-9 md:pl-14">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "absolute left-0 top-1/2 h-[22px] w-[22px] -translate-y-1/2 rounded-full transition-colors duration-500 md:left-1",
+                    active
+                      ? "bg-peach shadow-[inset_1px_1px_2px_#fff,inset_-2px_-3px_4px_rgba(168,122,124,0.6),2px_4px_7px_rgba(43,32,41,0.5)]"
+                      : "bg-[#5E434D] shadow-[inset_1px_1px_2px_rgba(239,207,193,0.35),2px_4px_7px_rgba(43,32,41,0.4)]"
+                  )}
+                />
+                <Reveal y={40}>
+                  <div
+                    className={cn(
+                      "group flex items-center gap-4 rounded-card p-4 transition-[box-shadow,background-color,translate] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] md:gap-6 md:p-6",
+                      active ? "tone-dusty clay motion-safe:-translate-y-0.5" : "clay-well"
+                    )}
                   >
-                    <div className="w-20 h-20 rounded-full metal-chip flex flex-col items-center justify-center font-mono text-xs font-bold mb-6 relative z-10 transition-shadow duration-300 group-hover:shadow-[inset_0_1px_0_#fff,0_0_0_2px_rgba(225,6,0,0.55),0_10px_24px_rgba(42,42,42,0.16)]">
-                      <Icon className="w-5 h-5 mb-1 text-ink-muted group-hover:text-signal-bright transition-colors" />
-                      <span className="text-ink-muted group-hover:text-ink transition-colors">{item.step}</span>
-                    </div>
-                    <h3 className="text-lg font-bold text-ink mb-1.5 tracking-tight">{item.title}</h3>
-                    <p className="text-xs text-ink-soft leading-relaxed">
-                      {item.description}
-                    </p>
-                  </motion.div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Mobile/Tablet Vertical Timeline — a silver spine with scroll-linked red progress */}
-          <div className="lg:hidden relative space-y-0">
-            <div className="absolute left-5 top-6 bottom-6 w-px bg-white/[0.12]" aria-hidden="true" />
-            <motion.div style={{ scaleY: progress }} className="absolute left-5 top-6 bottom-6 w-px origin-top bg-signal" aria-hidden="true" />
-            {timeline.map((item, index) => {
-              const Icon = item.icon;
-              const isLast = index === timeline.length - 1;
-              return (
-                <motion.div
-                  key={item.step}
-                  initial={{ opacity: 0, y: 12 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: index * 0.06 }}
-                  className="relative group"
-                >
-                  <div className="flex items-start gap-3.5 py-4">
-                    {/* Step circle */}
-                    <div className="relative z-10 w-10 h-10 shrink-0 rounded-full metal-chip flex items-center justify-center">
-                      <Icon className="w-4 h-4 text-ink-muted group-hover:text-signal-bright transition-colors" />
-                    </div>
-                    {/* Content */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-baseline gap-2 mb-1">
-                        <span className="text-signal-bright font-mono text-[11px] font-bold">{item.step}</span>
-                        <h3 className="text-base font-bold tracking-tight text-ink">{item.title}</h3>
-                      </div>
-                      <p className="text-xs text-ink-soft leading-relaxed">
-                        {item.description}
-                      </p>
+                    <ClayIcon
+                      name={item.icon}
+                      size={130}
+                      className={cn(
+                        "h-[72px] w-[72px] shrink-0 transition-[scale,opacity,rotate] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] motion-safe:group-hover:rotate-[-5deg] md:h-[104px] md:w-[104px]",
+                        active ? "scale-100" : "scale-[0.9] opacity-90"
+                      )}
+                    />
+                    <div className="min-w-0">
+                      <h3 className="title text-[22px] md:text-[27px]">
+                        <span className="mr-2.5 text-ink-muted">{index + 1}</span>
+                        {item.title}
+                      </h3>
+                      <p className="mt-1.5 text-[15px] leading-relaxed text-ink-soft md:text-[17px]">{item.description}</p>
                     </div>
                   </div>
-                  {!isLast && (
-                    <div className="h-[1px] bg-linear-to-r from-silver to-transparent ml-[52px]" />
-                  )}
-                </motion.div>
-              );
-            })}
-          </div>
-        </div>
+                </Reveal>
+              </li>
+            );
+          })}
+        </ol>
       </Container>
-    </section>
+    </Section>
   );
 }

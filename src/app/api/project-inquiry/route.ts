@@ -25,20 +25,18 @@ import {
   getFromEmail,
   getNotificationEmail,
 } from "@/lib/resend/client";
-import {
-  buildAdminEmailHtml,
-  buildAdminEmailText,
-  buildClientEmailHtml,
-  buildClientEmailText,
-  type AdminEmailData,
-} from "@/lib/resend/emails";
+import { clientConfirmationEmail } from "@/lib/resend/templates/client-confirmation";
+import type { InquiryEmailData } from "@/lib/resend/templates/inquiry";
+import { ownerNotificationEmail } from "@/lib/resend/templates/owner-notification";
+import { createRateLimiter, getClientIp } from "@/lib/rate-limit";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface ApiSuccess {
   success: true;
   message: string;
-  inquiryId?: string;
+  /** True only when the email provider accepted the client's confirmation. */
+  confirmationSent: boolean;
 }
 
 interface ApiError {
@@ -48,37 +46,33 @@ interface ApiError {
 
 type ApiResponse = ApiSuccess | ApiError;
 
-// ─── Rate limiting (simple in-memory, per-IP) ─────────────────────────────────
-// For production, replace with Redis-backed rate limiting or Vercel Edge middleware.
+// Max 5 submissions per IP per hour
+const checkRateLimit = createRateLimiter({ limit: 5, windowMs: 60 * 60 * 1000 });
 
-const ipSubmissions = new Map<string, { count: number; resetAt: number }>();
-const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000; // 1 hour
-const RATE_LIMIT_MAX = 5; // max submissions per IP per hour
+// ─── Emails ───────────────────────────────────────────────────────────────────
 
-function checkRateLimit(ip: string): { allowed: boolean; retryAfterSec: number } {
-  const now = Date.now();
-  const entry = ipSubmissions.get(ip);
+type EmailKind = "owner" | "client";
 
-  if (!entry || entry.resetAt < now) {
-    ipSubmissions.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
-    return { allowed: true, retryAfterSec: 0 };
+/**
+ * Sends one email and reports whether the provider accepted it. Never throws:
+ * the brief is already saved, and one email failing must not stop the other.
+ */
+async function sendInquiryEmail(kind: EmailKind, inquiry: InquiryEmailData): Promise<boolean> {
+  try {
+    const { error } = await getResendClient().emails.send(
+      kind === "owner"
+        ? { from: getFromEmail(), to: [getNotificationEmail()], replyTo: inquiry.email, ...ownerNotificationEmail(inquiry) }
+        : { from: getFromEmail(), to: [inquiry.email], ...clientConfirmationEmail(inquiry) },
+      // The provider ignores a repeat of the same key, so a retry can't send twice.
+      { idempotencyKey: `inquiry-${inquiry.inquiryId}-${kind}` }
+    );
+    // Error name only: provider messages can include addresses.
+    if (error) console.error(`[project-inquiry] ${kind} email rejected for ${inquiry.inquiryId}: ${error.name}`);
+    return !error;
+  } catch (err) {
+    console.error(`[project-inquiry] ${kind} email failed for ${inquiry.inquiryId}:`, err instanceof Error ? err.message : "unknown");
+    return false;
   }
-
-  if (entry.count >= RATE_LIMIT_MAX) {
-    const retryAfterSec = Math.ceil((entry.resetAt - now) / 1000);
-    return { allowed: false, retryAfterSec };
-  }
-
-  entry.count += 1;
-  return { allowed: true, retryAfterSec: 0 };
-}
-
-function getClientIp(req: NextRequest): string {
-  return (
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    req.headers.get("x-real-ip") ??
-    "unknown"
-  );
 }
 
 // ─── Handler ──────────────────────────────────────────────────────────────────
@@ -182,88 +176,20 @@ export async function POST(
     );
   }
 
-  // ── 5. Send emails (independent — DB record is already safe) ─────────────
-  // A failure here does NOT roll back the database insert.
+  // ── 5. Send emails (the DB record is already safe) ────────────────────────
+  const inquiry: InquiryEmailData = { ...validated, inquiryId, createdAt };
+  const [ownerSent, confirmationSent] = await Promise.all([
+    sendInquiryEmail("owner", inquiry),
+    sendInquiryEmail("client", inquiry),
+  ]);
+  console.info(`[project-inquiry] ${inquiryId} saved. ownerEmail=${ownerSent} clientEmail=${confirmationSent}`);
 
-  let adminEmailSent = false;
-  let clientEmailSent = false;
-
-  try {
-    const resend = getResendClient();
-    const fromEmail = getFromEmail();
-    const notificationEmail = getNotificationEmail();
-
-    const adminData: AdminEmailData = {
-      name: validated.name,
-      business: validated.business,
-      email: validated.email,
-      phone: validated.phone,
-      preferredContact: validated.preferredContact,
-      projectType: validated.projectType,
-      projectTitle: validated.projectTitle,
-      projectDescription: validated.projectDescription,
-      websiteUrl: validated.websiteUrl,
-      budget: validated.budget,
-      inquiryId,
-      createdAt,
-    };
-
-    // Admin notification
-    const adminResult = await resend.emails.send({
-      from: fromEmail,
-      to: [notificationEmail],
-      replyTo: validated.email,
-      subject: "New Project Inquiry — DEADCODE LABS",
-      html: buildAdminEmailHtml(adminData),
-      text: buildAdminEmailText(adminData),
-    });
-
-    if (adminResult.error) {
-      console.error("[project-inquiry] Admin email send error:", adminResult.error);
-    } else {
-      adminEmailSent = true;
-      console.info(`[project-inquiry] Admin notification sent. Inquiry: ${inquiryId}`);
-    }
-
-    // Client confirmation
-    const clientResult = await resend.emails.send({
-      from: fromEmail,
-      to: [validated.email],
-      subject: "We've received your project brief — DEADCODE LABS",
-      html: buildClientEmailHtml({
-        name: validated.name,
-        projectType: validated.projectType,
-        budget: validated.budget,
-      }),
-      text: buildClientEmailText({
-        name: validated.name,
-        projectType: validated.projectType,
-        budget: validated.budget,
-      }),
-    });
-
-    if (clientResult.error) {
-      console.error("[project-inquiry] Client email send error:", clientResult.error);
-    } else {
-      clientEmailSent = true;
-      console.info(`[project-inquiry] Client confirmation sent to: ${validated.email}`);
-    }
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : "Unknown email error";
-    console.error("[project-inquiry] Email service error:", msg);
-    // Do NOT return an error — the DB insert succeeded. Fall through to success.
-  }
-
-  // ── 6. Log summary & return success ──────────────────────────────────────
-  console.info(
-    `[project-inquiry] Inquiry ${inquiryId} saved. ` +
-      `adminEmail=${adminEmailSent} clientEmail=${clientEmailSent}`
-  );
-
+  // ── 6. Return success ─────────────────────────────────────────────────────
   return NextResponse.json(
     {
       success: true,
       message: "Brief received. We'll be in touch soon.",
+      confirmationSent,
     },
     { status: 200 }
   );

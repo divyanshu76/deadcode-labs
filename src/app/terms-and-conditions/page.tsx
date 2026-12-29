@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { LegalLayout, LegalSection } from "@/components/layout/LegalLayout";
+import { REFUND_POLICY } from "@/data/business";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
@@ -9,10 +11,10 @@ export const metadata = pageMetadata({
 
 export default function termsandconditionsPage() {
   return (
-    <LegalLayout title="Terms & Conditions" lastUpdated="October 10, 2026">
+    <LegalLayout title="Terms & Conditions" lastUpdated="December 29, 2026">
       
       <LegalSection title="1. Agreement to Terms">
-        <p>By accessing or using deadcode.space (the "Website"), you agree to be bound by these Terms & Conditions. If you do not agree with any part of these terms, you must not use our Website.</p>
+        <p>By accessing or using deadcode.space (the &quot;Website&quot;), you agree to be bound by these Terms & Conditions. If you do not agree with any part of these terms, you must not use our Website.</p>
       </LegalSection>
       <LegalSection title="2. Website Use and Conduct">
         <p>You agree to use the Website only for lawful purposes. You must not:</p>
@@ -27,6 +29,7 @@ export default function termsandconditionsPage() {
       </LegalSection>
       <LegalSection title="4. Informational Content and Estimates">
         <p>Information provided on this Website, including pricing estimates or project timelines, is for informational purposes only. Official project scopes, timelines, and costs will be governed by a separate, signed agreement.</p>
+        <p>{REFUND_POLICY.statement} {REFUND_POLICY.law} See our <Link href={REFUND_POLICY.path} className="text-accent hover:underline">Refund &amp; Cancellation Policy</Link>.</p>
       </LegalSection>
       <LegalSection title="5. Limitation of Liability">
         <p>To the maximum extent permitted by applicable law, we shall not be liable for any indirect, incidental, special, consequential, or punitive damages, or any loss of profits or revenues, whether incurred directly or indirectly, resulting from your use of the Website.</p>
@@ -35,7 +38,7 @@ export default function termsandconditionsPage() {
         <p>These terms shall be governed and construed in accordance with the laws of India, with jurisdiction in Uttar Pradesh, without regard to conflict of law provisions.</p>
       </LegalSection>
       <LegalSection title="7. Contact Us">
-        <p>Questions about the Terms & Conditions should be sent to us at <a href="mailto:contact@deadcode.space" className="text-signal-bright hover:underline">contact@deadcode.space</a>.</p>
+        <p>Questions about the Terms & Conditions should be sent to us at <a href="mailto:contact@deadcode.space" className="text-accent hover:underline">contact@deadcode.space</a>.</p>
       </LegalSection>
     
     </LegalLayout>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Instrument_Serif } from "next/font/google";
+import { Inter, JetBrains_Mono, Manrope } from "next/font/google";
 import "./globals.css";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
@@ -7,25 +7,19 @@ import { FloatingWhatsApp } from "@/components/ui/FloatingWhatsApp";
 import { BackToTop } from "@/components/ui/BackToTop";
 import { Preloader } from "@/components/ui/Preloader";
 import { CustomCursor } from "@/components/ui/CustomCursor";
-import { BackgroundSpheres } from "@/components/ui/BackgroundSpheres";
+import { Workroom } from "@/components/workroom/Workroom";
 import { CookieConsent } from "@/components/ui/CookieConsent";
 import { MotionProvider } from "@/components/providers/MotionProvider";
+import { IntroScript } from "@/components/ui/IntroScript";
 import { FOUNDER, SITE_URL, jsonLdString, siteGraph } from "@/lib/seo";
 
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600", "700"],
-});
-
-// Editorial display serif, self-hosted by next/font at build time.
-const instrumentSerif = Instrument_Serif({
-  variable: "--font-display",
-  subsets: ["latin", "latin-ext"],
-  weight: ["400"],
-  style: ["normal", "italic"],
-  display: "swap",
-});
+// One variable family, self-hosted at build time; its width axis sets headlines apart from text.
+// Headlines
+const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin"], display: "swap" });
+// Everything you read
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
+// Small technical labels: loaded on demand so it never competes with the headline
+const jetbrainsMono = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"], display: "swap", preload: false });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -80,15 +74,20 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${instrumentSerif.variable} h-full antialiased`}
+      className={`${manrope.variable} ${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      // The intro script below may set data-intro before React hydrates.
+      suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col ambient-bg text-foreground relative">
+      <body className="relative flex min-h-full flex-col">
+        <IntroScript />
+        <noscript>
+          <style>{`.preloader{display:none}[style*="opacity:0"],[style*="translateY("]{opacity:1!important;transform:none!important}`}</style>
+        </noscript>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: jsonLdString(siteGraph) }}
         />
         <MotionProvider>
-          <BackgroundSpheres />
           <CustomCursor />
           <Preloader />
           <Navbar />
@@ -98,6 +97,7 @@ export default function RootLayout({
           <Footer />
           <FloatingWhatsApp />
           <BackToTop />
+          <Workroom />
           <CookieConsent />
         </MotionProvider>
       </body>

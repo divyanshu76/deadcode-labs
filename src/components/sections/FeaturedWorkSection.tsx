@@ -1,130 +1,152 @@
 "use client";
 
-import { motion } from "motion/react";
+import { motion, useReducedMotion, type Variants } from "motion/react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
+import { Reveal, RevealGroup, RevealItem, Words } from "@/components/ui/Reveal";
+import { Section, type Tone } from "@/components/ui/Section";
+import { TiltCard } from "@/components/ui/TiltCard";
 import { projects } from "@/data/projects";
-import { EASE_OUT_EXPO } from "@/lib/motion";
+import { EASE_IN_OUT_QUART, EASE_OUT_EXPO, IN_VIEW } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-/**
- * Case-study gallery: alternating asymmetric editorial rows. Every project
- * name and link is always visible — nothing depends on hover.
- */
-export function FeaturedWorkSection() {
-  const displayProjects = projects.slice(0, 4);
-  const total = String(displayProjects.length).padStart(2, "0");
+type Project = (typeof projects)[number];
+
+const FRAME_TONES: Tone[] = ["dusty", "ivory", "plum", "peach"];
+
+const FRAME: Variants = {
+  hidden: { opacity: 0, y: 70 },
+  visible: { opacity: 1, y: 0, transition: { duration: 1.1, ease: EASE_OUT_EXPO } },
+};
+
+/** The picture opens upwards inside its frame, like a shutter. */
+const unveil = (still: boolean): Variants => ({
+  hidden: { clipPath: "inset(100% 0% 0% 0%)" },
+  visible: { clipPath: "inset(0% 0% 0% 0%)", transition: still ? { duration: 0 } : { duration: 1.3, ease: EASE_IN_OUT_QUART, delay: 0.1 } },
+});
+
+/** One case study: the whole picture in a clay frame of the same shape, beside its story. */
+function ProjectRow({ project, index, eager }: { project: Project; index: number; eager: boolean }) {
+  const reducedMotion = useReducedMotion();
+  const reversed = index % 2 === 1;
 
   return (
-    <section id="work" className="atmo atmo-red-right py-16 md:py-28 relative z-10">
-      <Container>
-        <div className="flex flex-col md:flex-row items-start md:items-end justify-between mb-12 md:mb-20 gap-6 md:gap-8">
-          <div>
-            <span className="chapter-label mb-4">03 — PORTFOLIO ARCHIVE</span>
-            <h2 className="font-display text-[length:clamp(44px,7vw,96px)] tracking-[-0.02em] text-ink leading-[0.98]">
-              Selected <span className="italic text-silver-dark">work.</span>
-            </h2>
-            <p className="text-sm md:text-base text-ink-soft mt-4 max-w-md">
-              Real commercial products, platforms, and digital systems built with architectural rigor.
-            </p>
-          </div>
-          <Button variant="outline" className="group text-sm" asChild>
-            <Link href="/work">
-              View All Projects <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
+    <article className="project-card grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-14">
+      <TiltCard
+        maxTilt={3}
+        initial="hidden"
+        whileInView="visible"
+        viewport={IN_VIEW}
+        variants={FRAME}
+        className={cn(
+          `tone-${FRAME_TONES[index % FRAME_TONES.length]} clay clay-lift rounded-[30px] p-2.5 md:rounded-[42px] md:p-4 lg:col-span-7`,
+          reversed && "lg:order-2"
+        )}
+      >
+        <div className="relative aspect-[16/10] overflow-hidden rounded-[21px] bg-well md:rounded-[28px]">
+          {project.image ? (
+            <motion.div variants={eager ? undefined : unveil(reducedMotion ?? false)} className="absolute inset-0">
+              <Image
+                src={project.image}
+                alt={`The ${project.title} website on a desktop browser and a phone`}
+                fill
+                loading={eager ? "eager" : "lazy"}
+                sizes="(max-width: 1024px) 100vw, 58vw"
+                className="object-cover"
+              />
+            </motion.div>
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <span className="display text-3xl text-ink-muted">{project.title}</span>
+            </div>
+          )}
+          {/* The recess casts a shadow over the screen's edge */}
+          <span className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_4px_6px_14px_rgba(60,47,58,0.4)]" aria-hidden="true" />
+        </div>
+      </TiltCard>
+
+      <RevealGroup className={cn("lg:col-span-5", reversed && "lg:order-1")}>
+        <RevealItem className="text-[15px] text-ink-muted">{project.category}</RevealItem>
+        <h3 className="display mt-3 text-[length:clamp(36px,4.4vw,64px)]">
+          <Words text={project.title} />
+        </h3>
+        <RevealItem>
+          <p className="mt-5 max-w-md text-[17px] leading-relaxed text-ink-soft">{project.shortDescription}</p>
+        </RevealItem>
+        <RevealItem>
+          <ul aria-label="Stack" className="mt-6 flex flex-wrap gap-2">
+            {project.technology.slice(0, 3).map((tech) => (
+              <li key={tech} className="clay-well rounded-full px-4 py-1.5 text-sm text-ink-soft">
+                {tech}
+              </li>
+            ))}
+          </ul>
+        </RevealItem>
+        <RevealItem className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+          <Button asChild>
+            <Link href={`/work/${project.slug}`}>
+              View Case Study
+              <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
+              <span className="sr-only">: {project.title}</span>
             </Link>
           </Button>
+          {project.liveUrl && (
+            <a
+              href={project.liveUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group inline-flex items-center gap-1.5 py-2 text-[15px] font-semibold text-ink underline decoration-ink/30 underline-offset-[6px] transition-colors hover:decoration-ink"
+            >
+              View Live Site
+              <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
+              <span className="sr-only">(opens in a new tab)</span>
+            </a>
+          )}
+        </RevealItem>
+      </RevealGroup>
+    </article>
+  );
+}
+
+export function FeaturedWorkSection({ from = "peach", to, fullPage = false }: { from?: Tone; to?: Tone; /** The section is the /work page itself: load its first picture straight away and drop the link to /work. */ fullPage?: boolean }) {
+  return (
+    <Section id="work" tone="mauve" from={from} to={to}>
+      <Container>
+        <div className="mb-14 flex flex-col items-start justify-between gap-8 md:mb-20 md:flex-row md:items-end">
+          <div>
+            <Reveal>
+              <span className="label">03 — Portfolio Archive</span>
+            </Reveal>
+            <h2 className="display mt-6 text-[length:clamp(46px,7.4vw,112px)]">
+              <Words text="Selected *work.*" />
+            </h2>
+            <Reveal delay={0.15}>
+              <p className="mt-6 max-w-md text-[17px] leading-relaxed text-ink-soft">
+                Real commercial products, platforms, and digital systems built with architectural rigor.
+              </p>
+            </Reveal>
+          </div>
+          {!fullPage && (
+            <Reveal delay={0.2}>
+              <Button variant="outline" asChild>
+                <Link href="/work">
+                  View All Projects
+                  <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                </Link>
+              </Button>
+            </Reveal>
+          )}
         </div>
 
-        <div className="flex flex-col gap-16 md:gap-24">
-          {displayProjects.map((project, index) => {
-            const reversed = index % 2 === 1;
-            return (
-              <article
-                key={project.slug}
-                className="group grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 items-center"
-              >
-                {/* Image: revealed through a rising clip mask */}
-                <motion.div
-                  initial={{ clipPath: "inset(18% 0% 0% 0% round 24px)", opacity: 0.4 }}
-                  whileInView={{ clipPath: "inset(0% 0% 0% 0% round 24px)", opacity: 1 }}
-                  viewport={{ once: true, margin: "-80px" }}
-                  transition={{ duration: 1.1, ease: EASE_OUT_EXPO }}
-                  className={cn(
-                    "relative lg:col-span-7 aspect-[16/10] rounded-[24px] overflow-hidden bg-ink-850/5 metal-edge shadow-[0_30px_70px_rgba(28,28,28,0.18)]",
-                    reversed && "lg:order-2"
-                  )}
-                >
-                  {project.image ? (
-                    <Image
-                      src={project.image}
-                      alt={`${project.title} ${project.category.toLowerCase()} project`}
-                      fill
-                      sizes="(max-width: 1024px) 100vw, 58vw"
-                      className="object-cover transition-transform duration-[1.2s] ease-[cubic-bezier(0.16,1,0.3,1)] motion-safe:group-hover:scale-[1.03]"
-                    />
-                  ) : (
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <span className="font-display text-3xl text-ink-muted">{project.title}</span>
-                    </div>
-                  )}
-                </motion.div>
-
-                {/* Editorial metadata */}
-                <motion.div
-                  initial={{ opacity: 0, y: 24 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: "-80px" }}
-                  transition={{ duration: 0.8, delay: 0.15, ease: EASE_OUT_EXPO }}
-                  className={cn("lg:col-span-5", reversed && "lg:order-1")}
-                >
-                  <div className="flex items-center gap-4 font-mono text-[11px] tracking-[0.2em] uppercase">
-                    <span className="text-ink">
-                      {String(index + 1).padStart(2, "0")} <span className="text-ink-muted">/ {total}</span>
-                    </span>
-                    <span className="h-px flex-1 bg-white/[0.12]" aria-hidden="true" />
-                  </div>
-
-                  <h3 className="font-display text-[length:clamp(40px,5vw,72px)] leading-none tracking-[-0.02em] text-ink mt-6">
-                    {project.title}
-                  </h3>
-                  <p className="font-mono text-[11px] tracking-[0.16em] uppercase text-signal-bright mt-4">{project.category}</p>
-                  <p className="text-[15px] md:text-base text-ink-soft leading-relaxed mt-4 max-w-md">{project.shortDescription}</p>
-
-                  <dl className="mt-6 pt-5 border-t border-silver/60 flex gap-3 font-mono text-[11px] text-ink-muted">
-                    <dt className="uppercase tracking-[0.16em]">Stack</dt>
-                    <dd className="text-ink-soft">{project.technology.slice(0, 3).join(" · ")}</dd>
-                  </dl>
-
-                  <div className="flex flex-wrap items-center gap-x-6 gap-y-3 mt-7">
-                    <Link
-                      href={`/work/${project.slug}`}
-                      className="group/btn inline-flex items-center gap-2 text-[14px] font-semibold text-ink border-b border-white/10 pb-1 hover:border-signal hover:text-signal-bright transition-colors"
-                    >
-                      View Case Study
-                      <ArrowUpRight className="h-4 w-4 transition-transform group-hover/btn:-translate-y-0.5 group-hover/btn:translate-x-0.5" />
-                    </Link>
-                    {project.liveUrl && (
-                      <a
-                        href={project.liveUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="group/btn inline-flex items-center gap-2 text-[14px] font-medium text-ink-soft hover:text-signal-bright transition-colors"
-                      >
-                        View Live Site
-                        <ArrowUpRight className="h-4 w-4 transition-transform group-hover/btn:-translate-y-0.5 group-hover/btn:translate-x-0.5" />
-                        <span className="sr-only">(opens in a new tab)</span>
-                      </a>
-                    )}
-                  </div>
-                </motion.div>
-              </article>
-            );
-          })}
+        <div className="flex flex-col gap-20 md:gap-28">
+          {projects.slice(0, 4).map((project, index) => (
+            <ProjectRow key={project.slug} project={project} index={index} eager={fullPage && index === 0} />
+          ))}
         </div>
       </Container>
-    </section>
+    </Section>
   );
 }

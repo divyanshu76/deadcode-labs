@@ -10,8 +10,6 @@ export const metadata = pageMetadata({
 
 export default function StartProjectPage() {
   return (
-    <div className="pt-24 min-h-screen bg-muted/30">
-      <ProjectEstimator headingLevel="h1" />
-    </div>
+    <ProjectEstimator headingLevel="h1" from="peach" to="ivory" />
   );
 }

@@ -2,24 +2,21 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "default" | "outline" | "ghost" | "link";
-  size?: "default" | "sm" | "lg" | "icon";
+  variant?: "default" | "outline";
+  size?: "default" | "sm" | "lg";
   asChild?: boolean;
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = "default", size = "default", asChild = false, children, ...props }, ref) => {
     const classes = cn(
-      "inline-flex items-center justify-center whitespace-nowrap rounded-full text-sm font-semibold transition-all duration-300 disabled:pointer-events-none disabled:opacity-50",
+      "group inline-flex items-center justify-center gap-2.5 whitespace-nowrap rounded-full font-semibold tracking-[-0.01em] disabled:pointer-events-none disabled:opacity-60 [&_svg]:shrink-0",
       {
-        "bg-signal-gradient text-white border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_12px_32px_rgba(225,6,0,0.28)] hover:-translate-y-[2px] hover:brightness-110 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_18px_44px_rgba(225,6,0,0.38)] active:translate-y-0": variant === "default",
-        "bg-white/[0.04] border border-white/15 text-ink backdrop-blur-md hover:-translate-y-[2px] hover:bg-white/[0.08] hover:border-white/30 active:translate-y-0": variant === "outline",
-        "hover:bg-white/10 text-ink": variant === "ghost",
-        "text-ink underline-offset-4 hover:underline": variant === "link",
-        "h-12 md:h-14 px-6 md:px-8 py-2": size === "default",
-        "h-10 px-5": size === "sm",
-        "h-14 md:h-16 px-8 md:px-10 text-base md:text-lg font-bold": size === "lg",
-        "h-12 w-12 md:h-14 md:w-14": size === "icon",
+        "clay-btn": variant === "default",
+        "clay-btn-soft": variant === "outline",
+        "h-12 px-6 text-[15px]": size === "default",
+        "h-11 px-5 text-sm": size === "sm",
+        "h-14 px-7 md:px-8 text-base": size === "lg",
       },
       className
     );

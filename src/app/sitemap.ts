@@ -8,6 +8,7 @@ const LEGAL_PATHS = [
   "/terms-and-conditions",
   "/cookie-policy",
   "/service-terms",
+  "/refund-policy",
   "/disclaimer",
   "/intellectual-property",
   "/accessibility",
