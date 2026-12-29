@@ -30,10 +30,11 @@ export function absoluteUrl(path = "/") {
   return path === "/" ? SITE_URL : `${SITE_URL}${path}`;
 }
 
-// Served by app/opengraph-image.tsx. Pages that set `openGraph` replace the
-// file-based image, so the shared card is referenced explicitly here.
-const SHARE_IMAGE = {
-  url: absoluteUrl("/opengraph-image"),
+// Made by scripts/brand/share-image.mjs. WhatsApp and others cache a card by its
+// address, so give a redesigned one a new file name.
+export const SHARE_IMAGE = {
+  url: absoluteUrl("/share-card.jpg"),
+  type: "image/jpeg",
   width: 1200,
   height: 630,
   alt: "DEADCODE LABS — Digital ideas, engineered.",
@@ -92,7 +93,9 @@ export const siteGraph = {
       url: SITE_URL,
       logo: {
         "@type": "ImageObject",
-        url: `${SITE_URL}/icon.svg`,
+        url: `${SITE_URL}/icon-512x512.png`,
+        width: 512,
+        height: 512,
       },
       description: SITE_DESCRIPTION,
       email: "contact@deadcode.space",

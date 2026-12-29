@@ -11,7 +11,7 @@ import { Workroom } from "@/components/workroom/Workroom";
 import { CookieConsent } from "@/components/ui/CookieConsent";
 import { MotionProvider } from "@/components/providers/MotionProvider";
 import { IntroScript } from "@/components/ui/IntroScript";
-import { FOUNDER, SITE_URL, jsonLdString, siteGraph } from "@/lib/seo";
+import { FOUNDER, SHARE_IMAGE, SITE_URL, jsonLdString, siteGraph } from "@/lib/seo";
 
 // One variable family, self-hosted at build time; its width axis sets headlines apart from text.
 // Headlines
@@ -40,6 +40,16 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: FOUNDER.name, url: FOUNDER.url }],
   creator: "DEADCODE LABS",
+  // Made by scripts/brand/icons.mjs. Browsers that can't use the SVG take the .ico or a PNG.
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/favicon.svg", type: "image/svg+xml", sizes: "any" },
+      { url: "/favicon-32x32.png", type: "image/png", sizes: "32x32" },
+      { url: "/favicon-16x16.png", type: "image/png", sizes: "16x16" },
+    ],
+    apple: { url: "/apple-touch-icon.png", sizes: "180x180" },
+  },
   openGraph: {
     title: "DEADCODE LABS — Digital Products, Web Development & AI Systems",
     description: "A premium digital product studio engineering bespoke web development, e-commerce storefronts, AI systems, and automation for ambitious businesses.",
@@ -47,11 +57,13 @@ export const metadata: Metadata = {
     siteName: "DEADCODE LABS",
     locale: "en_US",
     type: "website",
+    images: [SHARE_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: "DEADCODE LABS — Digital Products, Web Development & AI Systems",
     description: "A premium digital product studio engineering bespoke web development, e-commerce storefronts, AI systems, and automation for ambitious businesses.",
+    images: [SHARE_IMAGE],
   },
   robots: {
     index: true,
