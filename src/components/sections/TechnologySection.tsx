@@ -1,89 +1,95 @@
 "use client";
 
 import { motion } from "motion/react";
+import { ClayIcon, type ClayIconName } from "@/components/ui/ClayIcon";
 import { Container } from "@/components/ui/Container";
+import { Reveal, RevealGroup, RevealItem, Words } from "@/components/ui/Reveal";
+import { Section, type Tone } from "@/components/ui/Section";
+import { settle } from "@/lib/motion";
+import { cn } from "@/lib/utils";
 
-const techCategories = [
+const techCategories: { icon: ClayIconName; tone: Tone; category: string; items: string[] }[] = [
   {
+    icon: "creative",
+    tone: "ivory",
     category: "Frontend Architecture",
     items: ["Next.js App Router", "React 19", "TypeScript", "Tailwind CSS", "Framer Motion"],
   },
   {
+    icon: "software",
+    tone: "plum",
     category: "Backend & Systems",
     items: ["Node.js", "Python / FastAPI", "Go", "GraphQL", "RESTful APIs"],
   },
   {
+    icon: "cloud",
+    tone: "dusty",
     category: "Data & Cloud",
     items: ["Supabase", "PostgreSQL", "Firebase", "AWS Infrastructure", "Vercel Edge"],
   },
   {
+    icon: "commerce",
+    tone: "ivory",
     category: "Modern Commerce",
     items: ["Shopify Plus", "Hydrogen", "Headless Storefronts", "Stripe", "Medusa.js"],
   },
   {
+    icon: "workflow",
+    tone: "mauve",
     category: "AI & Automation",
     items: ["OpenAI API", "Google Gemini", "LangChain", "n8n Workflows", "Custom Embeddings"],
   },
 ];
 
-export function TechnologySection() {
+export function TechnologySection({ from = "ivory", to }: { from?: Tone; to?: Tone }) {
   return (
-    <section id="foundation" className="atmo atmo-alt py-16 md:py-24 relative z-10 overflow-hidden">
+    <Section id="foundation" tone="peach" from={from} to={to}>
       <Container>
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between mb-12 md:mb-16 gap-6">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="max-w-2xl"
-          >
-            <span className="chapter-label mb-4">
-              09 — TECHNICAL STANDARDS
-            </span>
-            <h2 className="font-display text-[length:clamp(40px,6vw,80px)] tracking-[-0.015em] text-foreground leading-[1.02]">
-              The foundation.
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end">
+          <div className="lg:col-span-7">
+            <Reveal>
+              <span className="label">09 — Technical Standards</span>
+            </Reveal>
+            <h2 className="display mt-6 text-[length:clamp(40px,6.2vw,92px)]">
+              <Words text="The foundation." />
             </h2>
-            <p className="text-base md:text-lg text-secondary mt-4 max-w-xl leading-relaxed">
+          </div>
+          <Reveal delay={0.15} className="lg:col-span-5">
+            <p className="text-[17px] leading-relaxed text-ink-soft">
               We engineer with the exact scalable stack trusted by the world&apos;s leading product teams. Zero bloated site builders, zero unmaintainable themes.
             </p>
-          </motion.div>
+          </Reveal>
         </div>
 
-        {/* The stack as one system: groups hang from a silver rail (desktop) */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 md:gap-5 pt-8 lg:pt-12 border-t border-silver/70">
+        <RevealGroup className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 md:mt-16 md:gap-6 lg:grid-cols-6">
           {techCategories.map((group, index) => (
-            <motion.div
+            <RevealItem
               key={group.category}
-              initial={{ opacity: 0, y: 15 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: index * 0.08 }}
-              className="space-y-3 premium-card metal-edge rounded-[20px] p-4 sm:p-5"
+              className={cn("group h-full", index < 2 ? "lg:col-span-3" : "lg:col-span-2", index === 4 && "sm:col-span-2 lg:col-span-2")}
             >
-              {/* Rail connector and node */}
-              <span className="hidden lg:block absolute -top-12 left-6 w-px h-12 bg-white/[0.12]" aria-hidden="true" />
-              <span
-                className={`hidden lg:block absolute -top-[53px] left-[19.5px] w-3 h-3 rounded-full border bg-[var(--bg-primary)] ${index === 0 ? "border-signal" : "border-silver-dark"}`}
-                aria-hidden="true"
-              />
-              <span className="block font-mono text-[10px] tracking-[0.2em] text-ink-muted">S.{String(index + 1).padStart(2, "0")}</span>
-              <h3 className="font-mono text-[11px] sm:text-xs font-semibold tracking-wider uppercase text-foreground border-b border-silver/60 pb-2">
-                {group.category}
-              </h3>
-              <ul className="space-y-2">
-                {group.items.map((item) => (
-                  <li
-                    key={item}
-                    className="text-[13.5px] md:text-[14.5px] text-secondary hover:text-foreground transition-colors"
-                  >
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </motion.div>
+              <div className={`tone-${group.tone} clay clay-lift flex h-full flex-col p-6 motion-safe:hover:-translate-y-1 md:p-8`}>
+                <div className="flex items-center justify-between gap-4">
+                  <h3 className="title text-[23px] md:text-[26px]">{group.category}</h3>
+                  <motion.div variants={settle()} className="-my-3 -mr-2 w-[92px] shrink-0">
+                    <ClayIcon
+                      name={group.icon}
+                      size={130}
+                      className="h-auto w-full transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] motion-safe:group-hover:-translate-y-1 motion-safe:group-hover:rotate-[-4deg]"
+                    />
+                  </motion.div>
+                </div>
+                <ul className="mt-6 flex flex-wrap gap-2">
+                  {group.items.map((item) => (
+                    <li key={item} className="clay-well rounded-full px-4 py-2 text-[15px]">
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </RevealItem>
           ))}
-        </div>
+        </RevealGroup>
       </Container>
-    </section>
+    </Section>
   );
 }

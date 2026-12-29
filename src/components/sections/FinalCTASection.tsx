@@ -1,8 +1,12 @@
 "use client";
 
-import { motion } from "motion/react";
 import { ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { ClayIcon, type ClayIconName } from "@/components/ui/ClayIcon";
 import { Container } from "@/components/ui/Container";
+import { Reveal, Words } from "@/components/ui/Reveal";
+import { Section } from "@/components/ui/Section";
+import { Parallax } from "@/components/ui/Parallax";
 
 // Social links — sourced from Footer to keep a single source of truth
 const SOCIAL_LINKS = [
@@ -30,134 +34,67 @@ function scrollToEstimator() {
   }
 }
 
+/** Pieces of the icon set drifting at different depths around the invitation. */
+const FLOATERS: { name: ClayIconName; size: number; distance: number; className: string }[] = [
+  { name: "launch", size: 230, distance: 70, className: "left-[3%] top-[9%] w-[23%] max-w-[210px] md:left-[5%] md:top-[14%]" },
+  { name: "creative", size: 210, distance: 120, className: "right-[4%] top-[5%] w-[21%] max-w-[190px] md:right-[6%] md:top-[12%]" },
+  { name: "workflow", size: 190, distance: 100, className: "bottom-[12%] left-[7%] hidden w-[15%] max-w-[170px] lg:block" },
+  { name: "commerce", size: 190, distance: 55, className: "bottom-[11%] right-[7%] hidden w-[14%] max-w-[165px] lg:block" },
+];
+
 export function FinalCTASection() {
   return (
-    <section
-      className="atmo atmo-red-center relative py-16 md:py-24 z-10 text-ink overflow-hidden"
-      aria-labelledby="final-cta-heading"
-    >
-      <Container className="relative z-10">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.7, ease: "easeOut" }}
-          className="max-w-5xl mx-auto glass-dark signal-glow metal-edge rounded-[32px] md:rounded-[40px] px-6 py-12 sm:p-10 md:p-20 lg:p-24 flex flex-col items-center text-center relative overflow-hidden"
+    <Section tone="ivory" from="dusty" aria-labelledby="final-cta-heading">
+      <Container>
+        <Reveal
+          y={60}
+          className="tone-mauve clay overflow-hidden rounded-[36px] px-6 pb-12 pt-36 text-center sm:pt-40 md:rounded-[56px] md:py-28"
         >
-          {/* Concentric orbit rings echoing the hero assembly */}
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none" aria-hidden="true">
-            <div className="absolute w-[520px] h-[520px] md:w-[760px] md:h-[760px] rounded-full border border-silver/50 [transform:rotateX(68deg)]" />
-            <div className="absolute w-[400px] h-[400px] md:w-[580px] md:h-[580px] rounded-full border border-silver/40 [transform:rotateX(68deg)_rotateZ(24deg)]" />
-            <div className="absolute w-[280px] h-[280px] md:w-[400px] md:h-[400px] rounded-full bg-[radial-gradient(circle,rgba(192,192,192,0.16),transparent_65%)]" />
-          </div>
-          {/* Subtle grid texture */}
-          <div
-            className="absolute inset-0 opacity-[0.06] pointer-events-none"
-            style={{
-              backgroundImage:
-                "linear-gradient(to right, rgba(255,255,255,0.6) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.6) 1px, transparent 1px)",
-              backgroundSize: "32px 32px",
-            }}
-            aria-hidden="true"
-          />
+          {FLOATERS.map((item) => (
+            <Parallax key={item.name} distance={item.distance} className={`absolute ${item.className}`}>
+              <ClayIcon name={item.name} size={item.size} className="h-auto w-full" />
+            </Parallax>
+          ))}
 
-          <div className="relative z-10 flex flex-col items-center">
-            {/* Eyebrow */}
-            <p className="chapter-label mb-5 md:mb-6">
-              11 — READY WHEN YOU ARE
-            </p>
-
-            {/* Heading */}
-            <h2
-              id="final-cta-heading"
-              className="font-display font-bold tracking-tight text-ink mb-5 md:mb-7 leading-[0.92]"
-              style={{
-                fontSize: "clamp(2.8rem, 8vw, 6.5rem)",
-              }}
-            >
-              Let&apos;s build
-              <br />
-              something.
+          <div className="relative flex flex-col items-center">
+            <p className="label">11 — Ready When You Are</p>
+            <h2 id="final-cta-heading" className="display mt-6 text-[length:clamp(46px,8.4vw,124px)] !leading-[0.95]">
+              <Words text={"Let’s build\nsomething."} />
             </h2>
-
-            {/* Supporting text */}
-            <p className="text-base md:text-lg text-ink-soft max-w-md leading-relaxed mb-8 md:mb-12 font-light">
-              Have a project in mind? Tell us what you&apos;re building and let&apos;s turn it into
-              something useful.
+            <p className="mt-7 max-w-md text-[17px] leading-relaxed text-ink-soft md:text-lg">
+              Have a project in mind? Tell us what you&apos;re building and let&apos;s turn it into something useful.
             </p>
-
-            {/* Primary CTA */}
-            <button
-              type="button"
-              id="final-cta-start-project"
-              onClick={scrollToEstimator}
-              className="group inline-flex items-center gap-2 px-7 md:px-8 h-[50px] md:h-[54px]
-                         bg-signal-gradient text-white text-sm md:text-base font-semibold
-                         rounded-full border border-white/10
-                         backdrop-blur-[18px] saturate-125
-                         shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_12px_30px_rgba(225,6,0,0.22)]
-                         transition-all duration-300
-                         hover:-translate-y-[2px] hover:brightness-110
-                         hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_16px_40px_rgba(225,6,0,0.32)]
-                         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal/60
-                         focus-visible:ring-offset-2 mb-10 md:mb-12"
-            >
+            <Button id="final-cta-start-project" type="button" size="lg" onClick={scrollToEstimator} className="mt-9">
               Start a Project
-              <ArrowRight
-                className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5"
-                aria-hidden="true"
-              />
-            </button>
+              <ArrowRight className="h-[18px] w-[18px] transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
+            </Button>
 
-            {/* Divider */}
-            <div className="w-px h-6 bg-white/[0.12] mb-6 md:mb-8" aria-hidden="true" />
-
-            {/* Direct contact */}
-            <p className="text-xs md:text-sm font-mono text-ink-muted mb-3 tracking-wide">
-              Prefer a direct conversation?
-            </p>
+            <p className="mt-12 text-[15px] text-ink-muted">Prefer a direct conversation?</p>
             <a
               href="mailto:contact@deadcode.space"
-              className="group relative inline-flex items-center gap-3 text-base md:text-xl font-light
-                         text-ink-soft hover:text-ink transition-colors duration-300
-                         focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-signal/50 rounded"
               aria-label="Send email to contact@deadcode.space"
+              className="title mt-1 py-1.5 text-[length:clamp(20px,2.6vw,30px)] underline decoration-ink/30 underline-offset-8 transition-colors hover:decoration-ink"
             >
-              <span
-                className="relative pb-1 border-b border-silver/40
-                           group-hover:border-signal transition-colors duration-300"
-              >
-                contact@deadcode.space
-              </span>
-              <ArrowRight
-                className="h-4 w-4 md:h-5 md:w-5 text-signal-bright opacity-0 -translate-x-3
-                           group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300"
-                aria-hidden="true"
-              />
+              contact@deadcode.space
             </a>
-
-            {/* Social links */}
-            <div
-              className="flex items-center gap-5 md:gap-7 mt-8 md:mt-10"
-              aria-label="Social links"
-            >
+            <ul className="mt-8 flex flex-wrap justify-center gap-2.5" aria-label="Social links">
               {SOCIAL_LINKS.map((link) => (
-                <a
-                  key={link.label}
-                  href={link.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xs md:text-sm font-mono text-ink-muted hover:text-ink
-                             transition-colors duration-200 underline-offset-4 hover:underline
-                             focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-signal/50 rounded"
-                >
-                  {link.label}
-                </a>
+                <li key={link.label}>
+                  <a
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="clay-btn-soft inline-flex h-11 items-center rounded-full px-5 text-[15px] font-medium"
+                  >
+                    {link.label}
+                    <span className="sr-only">(opens in a new tab)</span>
+                  </a>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
-        </motion.div>
+        </Reveal>
       </Container>
-    </section>
+    </Section>
   );
 }

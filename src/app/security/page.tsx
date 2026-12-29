@@ -12,11 +12,11 @@ export default function securityPage() {
     <LegalLayout title="Security & Responsible Disclosure" lastUpdated="October 10, 2026">
       
       <LegalSection title="1. Security Overview">
-        <p>At DEADCODE LABS, we take the security of our systems and our clients' data seriously. We employ industry-standard practices, including secure environment variable management, server-side validation, and encrypted data storage where applicable.</p>
+        <p>At DEADCODE LABS, we take the security of our systems and our clients&apos; data seriously. We employ industry-standard practices, including secure environment variable management, server-side validation, and encrypted data storage where applicable.</p>
       </LegalSection>
       <LegalSection title="2. Responsible Disclosure">
         <p>If you are a security researcher or user who has discovered a potential vulnerability in our website or systems, we ask that you report it to us responsibly.</p>
-        <p>Please email your findings to <a href="mailto:contact@deadcode.space" className="text-signal-bright hover:underline">contact@deadcode.space</a>. Provide enough detail (steps to reproduce, proof of concept) so we can investigate the issue effectively.</p>
+        <p>Please email your findings to <a href="mailto:contact@deadcode.space" className="text-accent hover:underline">contact@deadcode.space</a>. Provide enough detail (steps to reproduce, proof of concept) so we can investigate the issue effectively.</p>
       </LegalSection>
       <LegalSection title="3. Rules of Engagement">
         <p>When investigating potential vulnerabilities, you must:</p>

@@ -37,14 +37,14 @@ const aboutJsonLd = [
 
 export default function AboutPage() {
   return (
-    <div className="pt-24 min-h-screen bg-background">
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdString(aboutJsonLd) }}
       />
-      <FounderSection headingLevel="h1" />
-      <WhyUsSection />
-      <ProcessSection />
-    </div>
+      <FounderSection headingLevel="h1" from="dusty" />
+      <WhyUsSection from="ivory" />
+      <ProcessSection to="ivory" />
+    </>
   );
 }

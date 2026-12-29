@@ -1,57 +1,60 @@
 "use client";
 
 import { motion } from "motion/react";
+import Image from "next/image";
+import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Container } from "@/components/ui/Container";
-import Link from "next/link";
-import { ServiceGlyph, type ServiceGlyphKind } from "@/components/ui/ServiceGlyph";
+import { Reveal, Words } from "@/components/ui/Reveal";
+import { Section, type Tone } from "@/components/ui/Section";
+import { TiltCard } from "@/components/ui/TiltCard";
+import { cardRise, IN_VIEW, settle } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-import { EASE_OUT_EXPO } from "@/lib/motion";
 
-const services = [
+const services: { image: string; tone: Tone; id: string; title: string; description: string; tags: string[] }[] = [
   {
-    number: "01",
-    glyph: "web" as ServiceGlyphKind,
+    image: "web",
+    tone: "plum",
     id: "web-experiences",
     title: "Web Experiences",
     description: "High-performance brand flagship websites and interactive digital environments built to convert.",
     tags: ["Next.js", "Framer Motion", "Tailwind"],
   },
   {
-    number: "02",
-    glyph: "commerce" as ServiceGlyphKind,
+    image: "commerce",
+    tone: "ivory",
     id: "e-commerce",
     title: "E-Commerce Systems",
     description: "Bespoke headless Shopify and high-volume commerce architectures optimized for checkout speed.",
     tags: ["Shopify Plus", "Headless", "Stripe"],
   },
   {
-    number: "03",
-    glyph: "app" as ServiceGlyphKind,
+    image: "applications",
+    tone: "dusty",
     id: "web-applications",
     title: "Web Applications",
     description: "Scalable dashboards, authenticated client portals, and internal enterprise software tooling.",
     tags: ["React", "Supabase", "Node.js"],
   },
   {
-    number: "04",
-    glyph: "ai" as ServiceGlyphKind,
+    image: "ai",
+    tone: "mauve",
     id: "ai-products",
     title: "AI Product Design",
     description: "Custom intelligent assistants, context-aware LLM agents, and automated data pipelines.",
     tags: ["OpenAI", "Gemini", "LangChain"],
   },
   {
-    number: "05",
-    glyph: "automation" as ServiceGlyphKind,
+    image: "automation",
+    tone: "ivory",
     id: "workflow-automation",
     title: "Workflow Automation",
     description: "End-to-end automation connecting CRMs, databases, and operational APIs to save team hours.",
     tags: ["n8n", "Webhooks", "Zapier"],
   },
   {
-    number: "06",
-    glyph: "saas" as ServiceGlyphKind,
+    image: "saas",
+    tone: "dusty",
     id: "saas-digital-products",
     title: "SaaS & Systems",
     description: "Complete MVP architecture from UX design tokens down to production cloud infrastructure.",
@@ -60,96 +63,80 @@ const services = [
 ];
 
 /** On the standalone /services page the section heading is the page's h1. */
-export function ServicesSection({ headingLevel = "h2" }: { headingLevel?: "h1" | "h2" }) {
+export function ServicesSection({ headingLevel = "h2", from = "mauve" }: { headingLevel?: "h1" | "h2"; from?: Tone }) {
   const Heading = headingLevel;
   const CardHeading = headingLevel === "h1" ? "h2" : "h3";
 
   return (
-    <section id="services" className="atmo atmo-alt py-16 md:py-28 relative z-10">
+    <Section id="services" tone="peach" from={from}>
       <Container>
-        <div className="mb-10 md:mb-16 max-w-3xl">
-          <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
-          >
-            <span className="chapter-label mb-4">
-              04 — CAPABILITIES & EXPERTISE
-            </span>
-            <Heading className="font-display text-[length:clamp(40px,6vw,80px)] tracking-[-0.015em] text-ink leading-[1.02]">
-              {headingLevel === "h1" && <span className="sr-only">DEADCODE LABS services and capabilities: </span>}
-              Everything digital. <br />
-              <span className="italic text-silver-dark">Engineered</span> properly.
-            </Heading>
-          </motion.div>
-        </div>
+        <Reveal>
+          <span className="label">04 — Capabilities & Expertise</span>
+        </Reveal>
+        <Heading className="display mb-12 mt-6 text-[length:clamp(40px,6.2vw,92px)] md:mb-16">
+          {headingLevel === "h1" && <span className="sr-only">DEADCODE LABS services and capabilities: </span>}
+          <Words text={"Everything digital.\n*Engineered* properly."} />
+        </Heading>
 
-        {/* Featured service + supporting modules. Each carries an illustration of what it is. */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6 lg:grid-cols-6">
           {services.map((service, index) => {
             const featured = index === 0;
-
             return (
-              <motion.article
-                key={service.number}
+              <TiltCard
+                key={service.id}
                 id={service.id}
-                initial={{ opacity: 0, y: 18 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-60px" }}
-                transition={{ delay: (index % 3) * 0.07, duration: 0.6, ease: EASE_OUT_EXPO }}
+                data-anchor
+                maxTilt={featured ? 2.5 : 4}
+                initial="hidden"
+                whileInView="visible"
+                viewport={IN_VIEW}
+                variants={cardRise((index % 3) * 0.08)}
                 className={cn(
-                  "group relative scroll-mt-28 rounded-[24px] metal-edge overflow-hidden transition-shadow duration-500",
-                  featured
-                    ? "glass-dark signal-glow md:col-span-2 lg:row-span-2 p-6 md:p-10 flex flex-col"
-                    : "premium-card p-5 md:p-6 flex flex-row md:flex-col gap-5 md:gap-0"
+                  `tone-${service.tone} clay clay-lift flex flex-col p-2.5 md:p-3.5`,
+                  featured ? "rounded-[30px] sm:col-span-2 md:rounded-[40px] lg:col-span-4 lg:row-span-2" : "rounded-[30px] lg:col-span-2"
                 )}
               >
-                <Link href={`/services#${service.id}`} className="absolute inset-0 z-20 rounded-[24px]" aria-label={`Explore ${service.title}`}>
-                  <span className="sr-only">Explore {service.title}</span>
-                </Link>
-
-                {/* Illustration well */}
-                <div
-                  className={cn(
-                    "relative rounded-[16px] flex items-center justify-center shrink-0",
-                    featured
-                      ? "glass-visual glass-visual-dark h-52 md:h-auto md:flex-1 md:min-h-[260px] mb-8 text-silver"
-                      : "glass-visual w-24 h-20 md:w-full md:h-36 md:mb-6 text-ink-soft"
-                  )}
+                {/* The frame has the picture's own shape, so nothing is cropped */}
+                <motion.div
+                  variants={settle((index % 3) * 0.08)}
+                  className={cn("relative aspect-[16/10] w-full shrink-0 overflow-hidden bg-well", featured ? "rounded-[21px] md:rounded-[28px]" : "rounded-[21px] md:rounded-[18px]")}
                 >
-                  <span className="light-streaks" aria-hidden="true" />
-                  <ServiceGlyph
-                    kind={service.glyph}
-                    className={cn(
-                      "relative transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] motion-safe:group-hover:scale-[1.04]",
-                      featured ? "max-w-[420px] w-[78%]" : "w-[82%] md:w-[62%]"
-                    )}
+                  <Image
+                    src={`/services/${service.image}.webp`}
+                    alt=""
+                    fill
+                    loading={featured && headingLevel === "h1" ? "eager" : "lazy"}
+                    sizes={featured ? "(max-width: 1024px) 100vw, 62vw" : "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 31vw"}
+                    className="object-cover"
+                    draggable={false}
                   />
-                </div>
-
-                <div className={cn("flex flex-col min-w-0", !featured && "flex-1")}>
-                  <div className="flex items-center justify-between mb-2 md:mb-3">
-                    <span className="font-mono text-[11px] tracking-[0.2em] text-ink-muted">{service.number}</span>
-                    <ArrowUpRight className="w-4 h-4 text-ink-muted transition-all duration-300 group-hover:text-signal-bright group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
-                  </div>
-                  <CardHeading className={cn("text-ink tracking-tight", featured ? "font-display text-4xl md:text-5xl leading-[1.02]" : "text-[17px] md:text-xl font-semibold")}>
-                    {service.title}
+                  <span className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_3px_5px_12px_rgba(60,47,58,0.34)]" aria-hidden="true" />
+                </motion.div>
+                <div className={cn("flex flex-1 flex-col", featured ? "justify-center px-3.5 pb-5 pt-7 sm:px-5 md:pb-6" : "px-3 pb-4 pt-5")}>
+                  <CardHeading className={cn(featured ? "display text-[length:clamp(34px,4.6vw,64px)]" : "title pr-12 text-[23px] md:text-[25px]")}>
+                    <Link href={`/services#${service.id}`} className="rounded-lg after:absolute after:inset-0 after:rounded-[inherit]">
+                      {service.title}
+                    </Link>
                   </CardHeading>
-                  <p className={cn("text-ink-soft leading-relaxed mt-2", featured ? "text-base md:text-lg max-w-lg mt-4" : "text-[14px] md:text-[15px]")}>
+                  <p className={cn("mt-3 leading-relaxed text-ink-soft", featured ? "max-w-lg text-[17px] md:text-lg" : "text-base")}>
                     {service.description}
                   </p>
-                  <ul className={cn("flex flex-wrap gap-x-4 gap-y-1 font-mono text-[10.5px] tracking-[0.14em] uppercase text-ink-muted", featured ? "mt-8" : "mt-4 hidden sm:flex")}>
+                  <ul className={cn("flex flex-wrap gap-2", featured ? "mt-7" : "mt-auto pt-5")}>
                     {service.tags.map((tag) => (
-                      <li key={tag}>{tag}</li>
+                      <li key={tag} className="clay-well rounded-full px-3.5 py-1.5 text-[13.5px] text-ink">
+                        {tag}
+                      </li>
                     ))}
                   </ul>
                 </div>
-              </motion.article>
+                <span className="clay-sm absolute right-5 top-5 flex h-10 w-10 items-center justify-center rounded-full text-ink transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-safe:group-hover:rotate-45 md:right-6 md:top-6" aria-hidden="true">
+                  <ArrowUpRight className="h-[18px] w-[18px]" />
+                </span>
+              </TiltCard>
             );
           })}
         </div>
       </Container>
-    </section>
+    </Section>
   );
 }

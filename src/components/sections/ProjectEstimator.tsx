@@ -1,45 +1,20 @@
 "use client";
 
+import Link from "next/link";
 import React, { useReducer, useCallback, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
-import { ArrowRight, ArrowLeft, CheckCircle2, XCircle, Loader2 } from "lucide-react";
+import { ClayIcon } from "@/components/ui/ClayIcon";
+import { Reveal, Words } from "@/components/ui/Reveal";
+import { Section, type Tone } from "@/components/ui/Section";
+import { ArrowRight, ArrowLeft, Check, CircleAlert, XCircle, Loader2 } from "lucide-react";
+import { REFUND_POLICY } from "@/data/business";
 import { cn } from "@/lib/utils";
-import type {
-  ProjectInquiry,
-  ProjectType,
-  BudgetRange,
-  PreferredContact,
-  ProjectInquiryResponse,
-} from "@/types/project-inquiry";
-import { EMPTY_INQUIRY } from "@/types/project-inquiry";
+import type { ProjectInquiry, ProjectInquiryResponse } from "@/types/project-inquiry";
+import { BUDGET_OPTIONS, CONTACT_METHODS, EMPTY_INQUIRY, PROJECT_TYPES } from "@/types/project-inquiry";
 
 // ─── Constants ───────────────────────────────────────────────────────────────
-
-const PROJECT_TYPES: ProjectType[] = [
-  "Website",
-  "E-commerce",
-  "Web App",
-  "SaaS",
-  "AI Product",
-  "Automation",
-  "Other",
-];
-
-const BUDGET_OPTIONS: BudgetRange[] = [
-  "₹15k – ₹30k",
-  "₹30k – ₹60k",
-  "₹60k – ₹1L",
-  "₹1L+",
-  "Not sure yet",
-];
-
-const CONTACT_METHODS: Exclude<PreferredContact, "">[] = [
-  "Email",
-  "WhatsApp",
-  "Phone Call",
-];
 
 const TOTAL_STEPS = 5;
 const STEP_LABELS = ["Type", "Details", "Budget", "Contact", "Review"];
@@ -166,50 +141,20 @@ function SelectCard({ label, selected, onClick }: SelectCardProps) {
         if (e.key === " " || e.key === "Enter") onClick();
       }}
       className={cn(
-        "text-left px-4 py-3.5 md:px-5 md:py-4 rounded-xl border transition-all duration-200",
-        "flex items-center justify-between group",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal/50 focus-visible:ring-offset-2",
-        selected
-          ? "border-signal bg-[rgba(225,6,0,0.06)] shadow-[0_0_0_1px_rgba(225,6,0,0.18)]"
-          : "border-white/10 bg-white/[0.04] hover:border-signal/40 hover:bg-white/[0.08]"
+        "group flex min-h-[58px] items-center justify-between gap-3 rounded-[20px] px-4 py-3 text-left text-base font-medium transition-[box-shadow,background-color,translate] duration-300 md:px-5",
+        selected ? "clay-well text-ink" : "clay-btn-soft text-ink"
       )}
     >
+      {label}
       <span
+        aria-hidden="true"
         className={cn(
-          "block text-sm font-semibold transition-colors duration-200",
-          selected
-            ? "text-ink"
-            : "text-ink-soft group-hover:text-ink"
+          "flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors duration-300",
+          selected ? "clay-btn" : "clay-well"
         )}
       >
-        {label}
+        {selected && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
       </span>
-      <div
-        className={cn(
-          "w-4 h-4 rounded-full border flex-shrink-0 flex items-center justify-center",
-          "transition-all duration-200 ml-3",
-          selected
-            ? "border-signal bg-signal"
-            : "border-silver group-hover:border-signal/60"
-        )}
-      >
-        {selected && (
-          <svg
-            viewBox="0 0 8 8"
-            className="w-2 h-2"
-            aria-hidden="true"
-          >
-            <path
-              d="M1.5 4L3 5.5L6.5 2"
-              stroke="white"
-              strokeWidth="1.5"
-              fill="none"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        )}
-      </div>
     </button>
   );
 }
@@ -227,31 +172,18 @@ interface FieldProps {
 function Field({ id, label, required, error, children }: FieldProps) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label
-        htmlFor={id}
-        className="text-[10px] font-semibold tracking-[0.18em] uppercase text-ink-soft font-mono"
-      >
+      <label htmlFor={id} className="text-[15px] font-medium text-ink">
         {label}
         {required && (
-          <span className="text-signal-bright ml-0.5" aria-label="required">
+          <span className="ml-1 text-accent" aria-label="required">
             *
           </span>
         )}
       </label>
       {children}
       {error && (
-        <p
-          role="alert"
-          id={`${id}-error`}
-          className="text-xs text-signal-bright mt-0.5 flex items-center gap-1.5"
-        >
-          <span
-            className="inline-block w-3.5 h-3.5 rounded-full bg-signal/12 flex-shrink-0
-                       flex items-center justify-center"
-            aria-hidden="true"
-          >
-            <span className="block w-1 h-1 rounded-full bg-signal" />
-          </span>
+        <p role="alert" id={`${id}-error`} className="mt-0.5 flex items-start gap-1.5 text-[15px] font-medium text-accent">
+          <CircleAlert className="mt-[3px] h-4 w-4 shrink-0" aria-hidden="true" />
           {error}
         </p>
       )}
@@ -259,11 +191,7 @@ function Field({ id, label, required, error, children }: FieldProps) {
   );
 }
 
-const inputCls = cn(
-  "glass-input w-full px-4 py-3 rounded-xl",
-  "text-sm text-ink placeholder:text-silver",
-  "min-h-[46px] focus:outline-none transition-all duration-200"
-);
+const inputCls = "clay-input min-h-[52px] w-full px-4 py-3 text-base";
 
 // ─── Steps ────────────────────────────────────────────────────────────────────
 
@@ -277,17 +205,17 @@ function Step1Type({ data, errors, dispatch }: StepProps) {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h3 className="font-display text-2xl md:text-3xl font-bold tracking-tight text-ink mb-1">
+        <h3 className="title mb-1 text-[26px] md:text-[32px]">
           What do you need?
         </h3>
         {errors.projectType && (
-          <p role="alert" className="text-xs text-signal-bright mt-1">
+          <p role="alert" className="mt-1 text-[15px] font-medium text-accent">
             {errors.projectType}
           </p>
         )}
       </div>
       <div
-        className="grid grid-cols-2 gap-2 md:gap-2.5"
+        className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2"
         role="radiogroup"
         aria-label="Project type"
       >
@@ -309,7 +237,7 @@ function Step1Type({ data, errors, dispatch }: StepProps) {
 function Step2Details({ data, errors, dispatch }: StepProps) {
   return (
     <div className="flex flex-col gap-5">
-      <h3 className="font-display text-2xl md:text-3xl font-bold tracking-tight text-ink">
+      <h3 className="title text-[26px] md:text-[32px]">
         Tell us about the project.
       </h3>
 
@@ -335,6 +263,7 @@ function Step2Details({ data, errors, dispatch }: StepProps) {
       >
         <textarea
           id="projectDescription"
+          aria-invalid={Boolean(errors.projectDescription)}
           value={data.projectDescription}
           onChange={(e) =>
             dispatch({
@@ -357,6 +286,7 @@ function Step2Details({ data, errors, dispatch }: StepProps) {
       >
         <input
           id="websiteUrl"
+          aria-invalid={Boolean(errors.websiteUrl)}
           type="url"
           value={data.websiteUrl}
           onChange={(e) =>
@@ -375,20 +305,21 @@ function Step3Budget({ data, errors, dispatch }: StepProps) {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h3 className="font-display text-2xl md:text-3xl font-bold tracking-tight text-ink mb-1">
+        <h3 className="title mb-1 text-[26px] md:text-[32px]">
           What&apos;s your expected budget?
         </h3>
-        <p className="text-sm text-ink-soft">
-          Not sure? That&apos;s completely fine. We&apos;ll help define the scope first.
+        <p className="text-base text-ink-soft">
+          Not sure? That&apos;s completely fine. We&apos;ll help define the scope first. These ranges follow our{" "}
+          <Link href="/#pricing" className="font-semibold text-ink underline underline-offset-4">starting prices in India</Link>.
         </p>
         {errors.budget && (
-          <p role="alert" className="text-xs text-signal-bright mt-1">
+          <p role="alert" className="mt-1 text-[15px] font-medium text-accent">
             {errors.budget}
           </p>
         )}
       </div>
       <div
-        className="grid grid-cols-1 sm:grid-cols-2 gap-2 md:gap-2.5"
+        className="grid grid-cols-1 gap-3 sm:grid-cols-2"
         role="radiogroup"
         aria-label="Budget range"
       >
@@ -410,7 +341,7 @@ function Step3Budget({ data, errors, dispatch }: StepProps) {
 function Step4Contact({ data, errors, dispatch }: StepProps) {
   return (
     <div className="flex flex-col gap-5">
-      <h3 className="font-display text-2xl md:text-3xl font-bold tracking-tight text-ink">
+      <h3 className="title text-[26px] md:text-[32px]">
         How can we reach you?
       </h3>
 
@@ -418,6 +349,7 @@ function Step4Contact({ data, errors, dispatch }: StepProps) {
         <Field id="name" label="Full name" required error={errors.name}>
           <input
             id="name"
+            aria-invalid={Boolean(errors.name)}
             type="text"
             value={data.name}
             onChange={(e) =>
@@ -447,6 +379,7 @@ function Step4Contact({ data, errors, dispatch }: StepProps) {
       <Field id="email" label="Email address" required error={errors.email}>
         <input
           id="email"
+          aria-invalid={Boolean(errors.email)}
           type="email"
           value={data.email}
           onChange={(e) =>
@@ -492,11 +425,8 @@ function Step4Contact({ data, errors, dispatch }: StepProps) {
                 })
               }
               className={cn(
-                "px-4 py-2 rounded-full text-xs font-semibold border transition-all duration-200",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal/50",
-                data.preferredContact === method
-                  ? "border-signal bg-[rgba(225,6,0,0.08)] text-ink"
-                  : "border-white/10 bg-white/[0.04] text-ink-soft hover:border-signal/40 hover:text-ink"
+                "min-h-11 rounded-full px-5 text-[15px] font-medium",
+                data.preferredContact === method ? "clay-btn" : "clay-btn-soft"
               )}
             >
               {method}
@@ -519,20 +449,19 @@ interface ReviewRowProps {
 function ReviewRow({ label, value, onEdit }: ReviewRowProps) {
   if (!value) return null;
   return (
-    <div className="flex items-start justify-between py-3 border-b border-white/30 last:border-0 gap-4">
+    <div className="flex items-start justify-between py-3 border-b border-line last:border-0 gap-4">
       <div className="flex-1 min-w-0">
-        <p className="text-[10px] font-mono uppercase tracking-widest text-ink-muted mb-0.5">
+        <p className="mb-0.5 text-sm text-ink-muted">
           {label}
         </p>
-        <p className="text-sm text-ink font-medium break-words leading-relaxed">
+        <p className="break-words text-base font-medium leading-relaxed text-ink">
           {value}
         </p>
       </div>
       <button
         type="button"
         onClick={onEdit}
-        className="text-[11px] text-signal-bright font-semibold hover:underline flex-shrink-0 mt-0.5
-                   focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-signal/50 rounded px-1"
+        className="shrink-0 rounded px-2 py-1 text-[15px] font-semibold text-accent underline underline-offset-4"
         aria-label={`Edit ${label}`}
       >
         Edit
@@ -553,11 +482,11 @@ interface Step5ReviewProps {
 function Step5Review({ data, onGotoStep, isSubmitting, onSubmit }: Step5ReviewProps) {
   return (
     <div className="flex flex-col gap-5">
-      <h3 className="font-display text-2xl md:text-3xl font-bold tracking-tight text-ink">
+      <h3 className="title text-[26px] md:text-[32px]">
         Review your project brief.
       </h3>
 
-      <div className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-1 md:px-5">
+      <div className="clay-well rounded-[22px] px-5 py-2 md:px-6">
         <ReviewRow
           label="Project type"
           value={data.projectType}
@@ -613,29 +542,33 @@ function Step5Review({ data, onGotoStep, isSubmitting, onSubmit }: Step5ReviewPr
         onClick={onSubmit}
         disabled={isSubmitting}
         className={cn(
-          "w-full justify-center text-sm h-[50px] md:h-[54px]",
+          "h-14 w-full",
           isSubmitting && "opacity-70 pointer-events-none"
         )}
       >
         {isSubmitting ? (
           <>
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             Sending brief...
           </>
         ) : (
           <>
             Send Project Brief{" "}
-            <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" />
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </>
         )}
       </Button>
+      <p className="text-center text-sm leading-relaxed text-ink-soft">
+        Sending a brief isn&apos;t a payment. If we work together, {REFUND_POLICY.short.charAt(0).toLowerCase() + REFUND_POLICY.short.slice(1)}{" "}
+        <Link href={REFUND_POLICY.path} className="font-semibold underline underline-offset-4">Refund policy</Link>
+      </p>
     </div>
   );
 }
 
 // ─── Success State ────────────────────────────────────────────────────────────
 
-function SuccessState({ onReset }: { onReset: () => void }) {
+function SuccessState({ confirmationSent, onReset }: { confirmationSent: boolean; onReset: () => void }) {
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.96 }}
@@ -643,27 +576,22 @@ function SuccessState({ onReset }: { onReset: () => void }) {
       transition={{ duration: 0.4, ease: easeOut }}
       className="flex flex-col items-center text-center py-10 md:py-14 gap-5"
     >
-      <div className="w-16 h-16 rounded-full bg-[rgba(192,192,192,0.10)] flex items-center justify-center">
-        <CheckCircle2 className="w-8 h-8 text-signal-bright" aria-hidden="true" />
-      </div>
+      <ClayIcon name="launch" size={220} className="h-[150px] w-[150px]" />
       <div>
-        <p className="font-mono text-xs tracking-[0.25em] uppercase text-signal-bright font-semibold mb-2">
-          BRIEF RECEIVED
-        </p>
-        <h3 className="font-display text-3xl md:text-4xl font-bold tracking-tight text-ink mb-3">
+        <p className="mb-2 text-base font-semibold text-accent">Brief received</p>
+        <h3 className="display mb-4 text-[34px] md:text-[44px]">
           You&apos;re on our radar.
         </h3>
-        <p className="text-sm md:text-base text-ink-soft max-w-sm mx-auto leading-relaxed">
+        <p className="mx-auto max-w-sm text-[17px] text-ink-soft leading-relaxed">
           Thanks for sharing your project. We&apos;ll review the brief and get back to you with
           next steps.
+          {confirmationSent && " A confirmation is on its way to your inbox."}
         </p>
       </div>
       <button
         type="button"
         onClick={onReset}
-        className="mt-2 text-sm text-ink-soft hover:text-ink underline underline-offset-4
-                   transition-colors focus-visible:outline-none focus-visible:ring-1
-                   focus-visible:ring-signal/50 rounded"
+        className="mt-2 rounded px-2 py-1 text-base font-medium underline underline-offset-4"
       >
         Back to site
       </button>
@@ -681,26 +609,25 @@ function ErrorState({ onRetry }: { onRetry: () => void }) {
       transition={{ duration: 0.3, ease: easeOut }}
       className="flex flex-col items-center text-center py-10 md:py-14 gap-5"
     >
-      <div className="w-16 h-16 rounded-full bg-[rgba(225,6,0,0.06)] flex items-center justify-center">
-        <XCircle className="w-8 h-8 text-signal/70" aria-hidden="true" />
+      <div className="clay-well flex h-20 w-20 items-center justify-center rounded-full">
+        <XCircle className="h-9 w-9 text-accent" aria-hidden="true" />
       </div>
       <div>
-        <h3 className="font-display text-2xl md:text-3xl font-bold tracking-tight text-ink mb-2">
+        <h3 className="title mb-2 text-[26px] md:text-[32px]">
           Something went wrong.
         </h3>
-        <p className="text-sm text-ink-soft max-w-sm mx-auto leading-relaxed">
+        <p className="mx-auto max-w-sm text-[17px] text-ink-soft leading-relaxed">
           We couldn&apos;t send your project brief right now. Please try again or reach out
           directly.
         </p>
       </div>
       <div className="flex flex-col sm:flex-row items-center gap-3 mt-2">
-        <Button type="button" onClick={onRetry} className="text-sm h-[46px] px-6">
+        <Button type="button" onClick={onRetry} >
           Try Again
         </Button>
         <a
           href="mailto:contact@deadcode.space"
-          className="text-sm text-signal-bright hover:text-signal-dark underline underline-offset-4
-                     transition-colors font-medium"
+          className="px-2 py-1 text-base font-medium text-accent underline underline-offset-4"
         >
           Email us directly
         </a>
@@ -714,36 +641,26 @@ function ErrorState({ onRetry }: { onRetry: () => void }) {
 function ProgressBar({ step }: { step: number }) {
   return (
     <div
-      className="flex items-end gap-1.5 mb-8 md:mb-10"
+      className="mb-9 md:mb-11"
       role="progressbar"
       aria-valuenow={step + 1}
       aria-valuemin={1}
       aria-valuemax={TOTAL_STEPS}
       aria-label={`Step ${step + 1} of ${TOTAL_STEPS}: ${STEP_LABELS[step]}`}
     >
-      {STEP_LABELS.map((label, i) => (
-        <div key={label} className="flex-1 flex flex-col gap-1">
-          <div
-            className={cn(
-              "h-[3px] rounded-full transition-all duration-400",
-              i < step
-                ? "bg-signal/45"
-                : i === step
-                ? "bg-signal-gradient"
-                : "bg-white/10"
-            )}
-          />
-          <span
-            className={cn(
-              "hidden md:block text-[9px] font-mono uppercase tracking-wider",
-              "transition-colors duration-200",
-              i === step ? "text-signal-bright" : "text-silver/55"
-            )}
-          >
-            {String(i + 1).padStart(2, "0")}
+      <div className="clay-well h-4 overflow-hidden rounded-full p-1">
+        <div
+          className="clay-btn h-full rounded-full transition-[width] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
+          style={{ width: `${((step + 1) / TOTAL_STEPS) * 100}%` }}
+        />
+      </div>
+      <div className="mt-3 flex text-sm">
+        {STEP_LABELS.map((label, i) => (
+          <span key={label} className={cn("flex-1 text-center", i === step ? "font-semibold text-ink" : "text-ink-muted max-sm:invisible")}>
+            {label}
           </span>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }
@@ -751,7 +668,7 @@ function ProgressBar({ step }: { step: number }) {
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 /** On the standalone /start-a-project page the section heading is the page's h1. */
-export function ProjectEstimator({ headingLevel = "h2" }: { headingLevel?: "h1" | "h2" }) {
+export function ProjectEstimator({ headingLevel = "h2", from = "ivory", to }: { headingLevel?: "h1" | "h2"; from?: Tone; to?: Tone }) {
   const Heading = headingLevel;
   const [state, dispatch] = useReducer(formReducer, {
     step: 0,
@@ -761,6 +678,7 @@ export function ProjectEstimator({ headingLevel = "h2" }: { headingLevel?: "h1" 
   });
 
   const [direction, setDirection] = useState(1);
+  const [confirmationSent, setConfirmationSent] = useState(false);
 
   const handleNext = useCallback(() => {
     const errors = validateStep(state.step, state.data);
@@ -803,6 +721,7 @@ export function ProjectEstimator({ headingLevel = "h2" }: { headingLevel?: "h1" 
       const result: ProjectInquiryResponse = await res.json();
 
       if (res.ok && result.success) {
+        setConfirmationSent(result.confirmationSent === true);
         dispatch({ type: "SET_SUBMISSION_STATE", state: "success" });
       } else {
         dispatch({ type: "SET_SUBMISSION_STATE", state: "error" });
@@ -840,37 +759,29 @@ export function ProjectEstimator({ headingLevel = "h2" }: { headingLevel?: "h1" 
       {/* Anchor alias so Final CTA "Start a Project" button also works */}
       <div id="start-a-project" className="sr-only" aria-hidden="true" />
 
-      <section
-        id="start-project"
-        className="atmo atmo-alt relative py-14 md:py-24"
-        aria-labelledby="estimator-heading"
-        style={{ scrollMarginTop: "100px" }}
-      >
+      <Section id="start-project" tone="dusty" from={from} to={to} aria-labelledby="estimator-heading">
         <Container>
-          <div className="max-w-[820px] mx-auto">
-            {/* ── Section Header ── */}
-            <div className="text-center mb-10 md:mb-16">
-              <span className="chapter-label mb-4">
-                06 — PROJECT ESTIMATOR
-              </span>
-              <Heading
-                id="estimator-heading"
-                className="font-display text-4xl md:text-5xl lg:text-[64px] font-bold tracking-tight text-ink mb-4 leading-[1.05]"
-              >
-                Start a project.
+          <div className="mx-auto max-w-[860px]">
+            <div className="mb-12 text-center md:mb-16">
+              <Reveal>
+                <span className="label">06 — Project Estimator</span>
+              </Reveal>
+              <Heading id="estimator-heading" className="display mt-6 text-[length:clamp(42px,6.6vw,92px)]">
+                <Words text="Start a project." />
               </Heading>
-              <p className="text-sm md:text-base text-ink-soft max-w-md mx-auto leading-relaxed">
-                Tell us what you&apos;re building. We&apos;ll help shape the scope, estimate the
-                effort, and define the right technical direction.
-              </p>
+              <Reveal delay={0.15}>
+                <p className="mx-auto mt-6 max-w-lg text-[17px] leading-relaxed text-ink-soft">
+                  Tell us what you&apos;re building. We&apos;ll help shape the scope, estimate the
+                  effort, and define the right technical direction.
+                </p>
+              </Reveal>
             </div>
 
-            {/* ── Glass Card ── */}
-            <div className="glass-elevated metal-edge rounded-[28px] md:rounded-[36px] p-5 sm:p-8 md:p-10 lg:p-12 overflow-hidden">
+            <Reveal y={56} className="tone-ivory clay overflow-hidden rounded-[34px] p-5 sm:p-8 md:rounded-[48px] md:p-12">
               <AnimatePresence mode="wait" initial={false} custom={direction}>
                 {state.submissionState === "success" ? (
                   <motion.div key="success">
-                    <SuccessState onReset={handleReset} />
+                    <SuccessState confirmationSent={confirmationSent} onReset={handleReset} />
                   </motion.div>
                 ) : state.submissionState === "error" ? (
                   <motion.div key="error">
@@ -931,43 +842,38 @@ export function ProjectEstimator({ headingLevel = "h2" }: { headingLevel?: "h1" 
 
                     {/* ── Navigation footer (all steps except review) ── */}
                     {!isTerminalState && state.step < TOTAL_STEPS - 1 && (
-                      <div className="mt-8 pt-5 border-t border-white/30 flex items-center justify-between">
+                      <div className="mt-9 flex items-center justify-between border-t border-line pt-6">
                         <Button
                           type="button"
-                          variant="ghost"
+                          variant="outline"
                           onClick={handleBack}
                           disabled={state.step === 0}
-                          className={cn(
-                            "text-sm h-[46px] px-4",
-                            state.step === 0 ? "invisible" : ""
-                          )}
+                          className={cn(state.step === 0 && "invisible")}
                           aria-hidden={state.step === 0}
                         >
-                          <ArrowLeft className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                           Back
                         </Button>
                         <Button
                           type="button"
                           onClick={handleNext}
                           disabled={!canContinue}
-                          className="text-sm h-[46px] px-6"
                         >
-                          Continue{" "}
-                          <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" />
+                          Continue
+                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
                         </Button>
                       </div>
                     )}
 
                     {/* ── Back button on review step ── */}
                     {!isTerminalState && state.step === TOTAL_STEPS - 1 && !isSubmitting && (
-                      <div className="mt-4 pt-4 border-t border-white/30">
+                      <div className="mt-6 border-t border-line pt-5">
                         <Button
                           type="button"
-                          variant="ghost"
+                          variant="outline"
                           onClick={handleBack}
-                          className="text-sm h-[42px] px-4"
                         >
-                          <ArrowLeft className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                           Back
                         </Button>
                       </div>
@@ -975,10 +881,10 @@ export function ProjectEstimator({ headingLevel = "h2" }: { headingLevel?: "h1" 
                   </motion.div>
                 )}
               </AnimatePresence>
-            </div>
+            </Reveal>
           </div>
         </Container>
-      </section>
+      </Section>
     </>
   );
 }

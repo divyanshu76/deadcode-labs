@@ -1,5 +1,6 @@
 import { pageMetadata } from "@/lib/seo";
 import { ServicesSection } from "@/components/sections/ServicesSection";
+import { PricingSection } from "@/components/sections/PricingSection";
 import { TechnologySection } from "@/components/sections/TechnologySection";
 
 export const metadata = pageMetadata({
@@ -11,9 +12,10 @@ export const metadata = pageMetadata({
 
 export default function ServicesPage() {
   return (
-    <div className="pt-24 min-h-screen bg-background">
-      <ServicesSection headingLevel="h1" />
-      <TechnologySection />
-    </div>
+    <>
+      <ServicesSection headingLevel="h1" from="dusty" />
+      <PricingSection label="Pricing" />
+      <TechnologySection from="ivory" to="ivory" />
+    </>
   );
 }

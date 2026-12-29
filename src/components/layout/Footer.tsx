@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Container } from "@/components/ui/Container";
 import { CookieSettingsTrigger } from "@/components/ui/CookieSettingsTrigger";
+import { REFUND_POLICY } from "@/data/business";
 import { FOUNDER } from "@/lib/seo";
 
 const NAV = [
@@ -32,41 +33,39 @@ const LEGAL = [
   { label: "Terms & Conditions", href: "/terms-and-conditions" },
   { label: "Cookie Policy", href: "/cookie-policy" },
   { label: "Service Terms", href: "/service-terms" },
+  { label: "Refund Policy", href: REFUND_POLICY.path },
   { label: "Disclaimer", href: "/disclaimer" },
   { label: "Intellectual Property", href: "/intellectual-property" },
   { label: "Accessibility", href: "/accessibility" },
   { label: "Security", href: "/security" },
 ];
 
-const linkClass = "text-ink-soft hover:text-silver-bright transition-colors text-sm";
-const headingClass = "font-mono text-[10.5px] uppercase tracking-[0.22em] text-ink-muted mb-1";
+const linkClass = "w-fit py-0.5 text-[15px] text-ink-soft transition-colors hover:text-ink hover:underline underline-offset-4";
+const headingClass = "mb-1.5 text-[15px] font-semibold text-ink";
 
-/** The closing chapter: a dark stage carrying navigation, contact and the brand signature. */
+/** The closing chapter: a warm clay plinth carrying navigation, contact and the wordmark. */
 export function Footer() {
   return (
-    <footer className="dark-stage relative z-10 mt-12 md:mt-20 pt-16 md:pt-24 pb-8 md:pb-10 rounded-t-[28px] md:rounded-t-[44px] overflow-hidden">
-      <div className="metal-rule absolute top-0 inset-x-[8%] opacity-40" aria-hidden="true" />
+    <footer className="tone-dusty relative overflow-hidden rounded-t-[36px] bg-[linear-gradient(175deg,#DDB6AB,#CB9C93)] pt-16 shadow-[inset_0_3px_4px_rgba(255,240,233,0.7)] md:rounded-t-[64px] md:pt-24">
       <Container>
-        <div className="grid grid-cols-2 md:grid-cols-12 gap-x-6 gap-y-10 md:gap-12 mb-14 md:mb-20">
-          <div className="col-span-2 md:col-span-5 flex flex-col gap-4">
-            <span className="chapter-label">12 — Studio Signature</span>
-            <p className="font-display text-3xl md:text-4xl leading-[1.08] text-silver-bright max-w-md">
-              Digital ideas, <span className="italic text-silver">engineered.</span>
-            </p>
-            <p className="text-ink-soft max-w-sm text-sm md:text-[15px] leading-relaxed">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-12 md:grid-cols-12 md:gap-10">
+          <div className="col-span-2 md:col-span-12 lg:col-span-5">
+            <span className="label">12 — Studio Signature</span>
+            <p className="display mt-5 max-w-md text-[length:clamp(34px,4vw,54px)]">Digital ideas, engineered.</p>
+            <p className="mt-5 max-w-sm text-base leading-relaxed text-ink-soft">
               Boutique digital product studio crafting high-end software, platforms, and experiences.
             </p>
-            <div className="flex flex-col gap-1.5 pt-2">
-              <a href="mailto:contact@deadcode.space" className="text-silver-bright hover:text-signal transition-colors text-sm font-mono w-fit">
+            <div className="mt-7 flex flex-wrap gap-3">
+              <a href="mailto:contact@deadcode.space" className="clay-btn-soft inline-flex h-12 items-center rounded-full px-5 text-[15px] font-semibold">
                 contact@deadcode.space
               </a>
-              <a href="tel:+919151741310" className="text-ink-soft hover:text-signal transition-colors text-sm font-mono w-fit">
+              <a href="tel:+919151741310" className="clay-btn-soft inline-flex h-12 items-center rounded-full px-5 text-[15px] font-semibold">
                 +91 9151741310
               </a>
             </div>
           </div>
 
-          <nav aria-label="Footer" className="md:col-span-2 flex flex-col gap-2.5">
+          <nav aria-label="Footer" className="flex flex-col gap-2 md:col-span-4 lg:col-span-2">
             <h2 className={headingClass}>Navigate</h2>
             {NAV.map((l) => (
               <Link key={l.href} href={l.href} className={linkClass}>
@@ -75,7 +74,7 @@ export function Footer() {
             ))}
           </nav>
 
-          <div className="md:col-span-3 flex flex-col gap-2.5">
+          <div className="flex flex-col gap-2 md:col-span-4 lg:col-span-3">
             <h2 className={headingClass}>Capabilities</h2>
             {CAPABILITIES.map((l) => (
               <Link key={l.href} href={l.href} className={linkClass}>
@@ -84,7 +83,7 @@ export function Footer() {
             ))}
           </div>
 
-          <div className="col-span-2 md:col-span-2 flex flex-col gap-2.5">
+          <div className="col-span-2 flex flex-col gap-2 md:col-span-4 lg:col-span-2">
             <h2 className={headingClass}>Studio Network</h2>
             {NETWORK.map((l) => (
               <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" aria-label={`${l.ariaLabel} (opens in a new tab)`} className={linkClass}>
@@ -94,33 +93,31 @@ export function Footer() {
           </div>
         </div>
 
-        {/* Registration */}
-        <div className="flex flex-wrap items-center gap-3 pb-6 font-mono text-[10.5px] tracking-[0.18em] uppercase text-ink-muted">
-          <span>MSME · Udyam Registration</span>
-          <span className="px-2.5 py-1 rounded-md border border-white/10 bg-white/[0.04] text-silver-bright tracking-[0.12em]">
-            UDYAM-UP-57-0055432
-          </span>
-        </div>
-
-        <div className="pt-6 border-t border-white/10 flex flex-col gap-5">
-          <div className="flex flex-wrap gap-x-5 gap-y-3 text-xs font-mono text-ink-muted [&_button]:text-ink-muted [&_button:hover]:text-silver-bright">
+        <div className="clay-well mt-14 rounded-[26px] p-5 md:mt-20 md:p-7">
+          <div className="flex flex-wrap gap-x-6 gap-y-0.5 text-[14px] text-ink">
             {LEGAL.map((l) => (
-              <Link key={l.href} href={l.href} className="hover:text-silver-bright transition-colors">
+              <Link key={l.href} href={l.href} className="py-1.5 underline-offset-4 hover:underline">
                 {l.label}
               </Link>
             ))}
             <CookieSettingsTrigger />
           </div>
-          <p className="text-xs font-mono text-ink-muted">© 2023 DEADCODE LABS. All rights reserved.</p>
+          <div className="mt-5 flex flex-col gap-3 border-t border-line pt-5 text-[14px] text-ink md:flex-row md:items-center md:justify-between">
+            <p>© 2023 DEADCODE LABS. All rights reserved.</p>
+            <p>
+              MSME · Udyam Registration <span className="whitespace-nowrap font-semibold">UDYAM-UP-57-0055432</span>
+            </p>
+          </div>
         </div>
       </Container>
 
-      {/* Brand signature: an oversized wordmark sinking into the floor */}
-      <div aria-hidden="true" className="mt-10 md:mt-14 select-none pointer-events-none overflow-hidden">
-        <p className="font-display text-center leading-[0.8] tracking-[-0.03em] text-[length:clamp(64px,17vw,300px)] bg-linear-to-b from-white/[0.14] to-white/0 bg-clip-text text-transparent translate-y-[18%]">
-          DEADCODE<span className="italic">LABS</span>
-        </p>
-      </div>
+      {/* Wordmark pressed into the clay */}
+      <p
+        aria-hidden="true"
+        className="display pointer-events-none mt-8 translate-y-[14%] select-none whitespace-nowrap text-center text-[length:clamp(36px,10.9vw,230px)] !leading-[0.85] text-[#BD8D85] [text-shadow:0_2px_2px_rgba(255,240,233,0.55),0_-2px_3px_rgba(84,58,68,0.35)] md:mt-10"
+      >
+        DEADCODE LABS
+      </p>
     </footer>
   );
 }

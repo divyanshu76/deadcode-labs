@@ -1,13 +1,21 @@
 "use client";
 
-import { Component, useCallback, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Component, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import { useInView, useReducedMotion, type MotionValue } from "motion/react";
+import { completeIntroTask } from "@/lib/intro";
 import { cn } from "@/lib/utils";
-import { HeroSceneFallback } from "./HeroSceneFallback";
 
-// Three.js + R3F live in their own chunk and never run on the server.
-const HeroScene = dynamic(() => import("./HeroScene"), { ssr: false, loading: () => null });
+// Three.js and R3F live in their own chunk and never run on the server.
+const HeroScene = dynamic(
+  () =>
+    import("./HeroScene").then((module) => {
+      completeIntroTask("scene-code");
+      return module;
+    }),
+  { ssr: false, loading: () => null }
+);
 
 interface DeviceCaps {
   webgl: boolean;
@@ -21,8 +29,10 @@ function detectCaps(): DeviceCaps {
   if (cachedCaps) return cachedCaps;
   let webgl = false;
   try {
-    const canvas = document.createElement("canvas");
-    webgl = Boolean(canvas.getContext("webgl2") ?? canvas.getContext("webgl"));
+    const context = document.createElement("canvas").getContext("webgl2");
+    webgl = Boolean(context);
+    // Free the probe straight away: browsers cap live contexts.
+    context?.getExtension("WEBGL_lose_context")?.loseContext();
   } catch {
     webgl = false;
   }
@@ -62,15 +72,17 @@ class SceneErrorBoundary extends Component<{ children: ReactNode; onError: () =>
 
 interface HeroVisualProps {
   scrollProgress: MotionValue<number>;
-  /** performance.now() in seconds at which the entrance should begin. */
-  entranceAt: number;
-  /** "stage": full-bleed behind the headline, sculpture offset right. "inline": its own centred block. */
-  layout?: "stage" | "inline";
+  started: boolean;
   className?: string;
 }
 
-export function HeroVisual({ scrollProgress, entranceAt, layout = "inline", className }: HeroVisualProps) {
+/**
+ * The miniature workstation. A pre-rendered poster shows first (and stays, if
+ * WebGL is missing or fails); the live scene fades in over it in the same pose.
+ */
+export function HeroVisual({ scrollProgress, started, className }: HeroVisualProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const hoverRef = useRef(false);
   const caps = useSyncExternalStore(noopSubscribe, detectCaps, () => null);
   const pageVisible = useSyncExternalStore(
     subscribeVisibility,
@@ -83,8 +95,20 @@ export function HeroVisual({ scrollProgress, entranceAt, layout = "inline", clas
 
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
-  const handleReady = useCallback(() => setReady(true), []);
+
+  const handleReady = useCallback(() => {
+    setReady(true);
+    completeIntroTask("scene-frame");
+  }, []);
   const handleFailure = useCallback(() => setFailed(true), []);
+
+  // Nothing more to wait for when the scene can't run: the poster is the hero.
+  const unavailable = failed || caps?.webgl === false;
+  useEffect(() => {
+    if (!unavailable) return;
+    completeIntroTask("scene-code");
+    completeIntroTask("scene-frame");
+  }, [unavailable]);
 
   const showScene = Boolean(caps?.webgl) && !failed && hasEnteredView;
   const sceneVisible = showScene && ready;
@@ -92,30 +116,35 @@ export function HeroVisual({ scrollProgress, entranceAt, layout = "inline", clas
   return (
     <div
       ref={containerRef}
-      // Plinth and light rods fade into the page instead of being cut by the canvas edges.
-      className={cn("absolute inset-0 [mask-image:linear-gradient(to_bottom,transparent_0%,black_7%,black_72%,transparent_98%)]", className)}
+      onPointerEnter={() => (hoverRef.current = true)}
+      onPointerLeave={() => (hoverRef.current = false)}
+      className={cn(
+        // The ground shadow dissolves before the canvas edge
+        "relative [mask-image:linear-gradient(to_right,transparent,black_9%,black_91%,transparent),linear-gradient(to_bottom,black_80%,transparent_98%)] [mask-composite:intersect]",
+        className
+      )}
       aria-hidden="true"
     >
-      <HeroSceneFallback
-        layout={layout}
-        className={cn("transition-opacity duration-700 ease-out", sceneVisible ? "opacity-0" : "opacity-100")}
+      <Image
+        src="/clay/workstation.webp"
+        alt=""
+        fill
+        sizes="(min-width: 1024px) 55vw, 100vw"
+        loading="eager"
+        fetchPriority="high"
+        className={cn("object-contain transition-opacity duration-700 ease-out", sceneVisible && "opacity-0")}
       />
       {showScene && caps && (
         <SceneErrorBoundary onError={handleFailure}>
-          <div
-            className={cn(
-              "absolute inset-0 transition-opacity duration-700 ease-out",
-              sceneVisible ? "opacity-100" : "opacity-0"
-            )}
-          >
+          <div className={cn("absolute inset-0 transition-opacity duration-700 ease-out", sceneVisible ? "opacity-100" : "opacity-0")}>
             <HeroScene
               scrollProgress={scrollProgress}
               active={inView && pageVisible}
+              started={started}
               reducedMotion={reducedMotion}
               interactive={caps.finePointer}
+              hoverRef={hoverRef}
               quality={caps.lowPower ? "low" : "high"}
-              entranceAt={entranceAt}
-              layout={layout}
               onReady={handleReady}
               onContextLost={handleFailure}
             />

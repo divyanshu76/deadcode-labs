@@ -1,556 +1,526 @@
 @import "tailwindcss";
 
-@media (hover: hover) and (pointer: fine) {
-  * {
-    cursor: none !important;
-  }
-}
-
 /* ============================================================
-   DEADCODE LABS — OBSIDIAN GLASS × CINEMATIC ENGINEERING
-   Obsidian charcoal surfaces · silver-white type · Signal Red gradients
-   Every component colour should resolve to one of these tokens.
+   DEADCODE LABS: WARM CLAY
+   Mauve, plum, dusty rose and cream, moulded into soft raised and
+   recessed surfaces. One light, high on the left, for everything:
+   CSS shadows fall right and down to match the rendered 3D objects.
    ============================================================ */
 
 :root {
-  /* ── Brand primitives (unchanged: the footer and 3D materials rely on these) ── */
-  --charcoal: #2A2A2A;
-  --charcoal-deep: #1C1C1C;
-  --charcoal-soft: #3A3A3A;
-  --silver: #C0C0C0;
-  --silver-light: #E4E4E4;
-  --silver-bright: #F5F5F5;
-  --silver-dark: #8E8E8E;
-  --signal: #E10600;
-  --signal-dark: #B80500;
-  --signal-bright: #FF3028;
-  --signal-soft: rgba(225, 6, 0, 0.75);
+  /* Palette (mirrored in src/lib/design-tokens.ts) */
+  --mauve: #3C2F3A;
+  --plum: #6E4E58;
+  --rose: #A87A7C;
+  --dusty: #D3A79E;
+  --peach: #EFCFC1;
+  --ivory: #FBF0E9;
 
-  /* ── Obsidian surfaces: depth comes from shades of charcoal, not one flat black ── */
-  --obsidian-950: #08090B;
-  --bg-primary: #0D0F12;
-  --bg-secondary: #13161A;
-  --bg-soft: #1B1F24;
-  --line-subtle: #252A30;
-  --warm-white: #F2F3F4;
+  /* Radii: controls < cards < panels */
+  --radius-control: 16px;
+  --radius-card: 28px;
+  --radius-panel: 40px;
 
-  /* ── Deep charcoal range for the hero / footer stage ── */
-  --ink-950: #111111;
-  --ink-900: #161616;
-  --ink-850: #1A1A1A;
-
-  /* ── Text (all ≥ 4.5:1 on --bg-primary) ── */
-  --text-primary: #F2F3F4;
-  --text-secondary: #B4B8BF;
-  --text-muted: #7C838C;
-
-  /* ── Accent ── */
-  --accent: var(--signal);
-  --accent-soft: var(--signal-soft);
-  --accent-dark: var(--signal-dark);
-  --gradient-signal: linear-gradient(135deg, #FF3028 0%, #E10600 42%, #8F0805 100%);
-  --gradient-signal-deep: linear-gradient(135deg, #E10600 0%, #8F0805 48%, #300B0D 100%);
-
-  /* ── Shadows (deep, neutral) ── */
-  --shadow-soft: 0 20px 60px rgba(0, 0, 0, 0.35);
-  --shadow-glass: 0 18px 48px rgba(0, 0, 0, 0.40);
-  --shadow-deep: 0 30px 80px rgba(0, 0, 0, 0.55);
-
-  /* ── Materials ── */
-  --metal-silver: linear-gradient(135deg, #FFFFFF 0%, #D9D9D9 22%, #A9A9A9 48%, #E9E9E9 68%, #B8B8B8 100%);
-  --metal-charcoal: linear-gradient(145deg, #4A4A4A 0%, #2A2A2A 45%, #1C1C1C 100%);
-  /* A hairline of moonlight on glass edges — subtle, never chrome. */
-  --edge-silver: linear-gradient(140deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.05) 38%, rgba(255,255,255,0.02) 62%, rgba(255,255,255,0.12) 100%);
-
-  /* ── Radii ── */
-  --radius-sm: 12px;
-  --radius-md: 20px;
-  --radius-lg: 28px;
-  --radius-xl: 40px;
-
-  /* ── Z-index layers ── */
-  --z-backdrop: 0;
-  --z-content: 10;
-  --z-nav: 80;
-  --z-overlay: 1900;
-  --z-drawer: 2000;
-  --z-preloader: 99999;
-
-  /* ── Motion ── */
+  /* Motion */
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
 
-  /* ── Legacy tokens mapped to the obsidian system ── */
-  --background: var(--bg-primary);
-  --background-soft: var(--bg-secondary);
-  --foreground: var(--text-primary);
-  --surface: rgba(27, 31, 36, 0.60);
-  --surface-elevated: rgba(27, 31, 36, 0.80);
-  --card: rgba(27, 31, 36, 0.55);
-  --card-hover: rgba(33, 38, 44, 0.70);
-  --secondary: var(--text-secondary);
-  --muted-text: var(--text-muted);
-  --very-muted: #5C626A;
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.14);
-  --accent-primary: var(--accent);
-  --accent-secondary: var(--accent-soft);
-  --accent-hover: var(--accent-dark);
-  --success: #3DBE85;
+  /* Length of the tonal transition at the top of each section */
+  --blend: clamp(88px, 13vw, 200px);
+}
+
+/* ── Tones ────────────────────────────────────────────────────
+   A tone recolours everything inside it: text, clay, wells, lines
+   and buttons. Set one on a section or on a single card. All text
+   pairs are at least 4.5:1 on the tone's background and clay. */
+:root,
+.tone-ivory {
+  --bg: #FBF0E9;
+  --ink: #3C2F3A;
+  --ink-soft: #5F454F;
+  --ink-muted: #6E4E58;
+  --accent: #7B505A;
+  --line: rgba(110, 78, 88, 0.18);
+  --clay-hi: #FFF8F3;
+  --clay-lo: #F6E0D5;
+  --well: #F3DDD2;
+  --rim: rgba(255, 255, 255, 0.95);
+  --core: rgba(168, 122, 124, 0.24);
+  --near: rgba(110, 78, 88, 0.20);
+  --far: rgba(110, 78, 88, 0.30);
+  --well-shade: rgba(110, 78, 88, 0.24);
+  --btn-hi: #8F5F67;
+  --btn-lo: #7B505A;
+  --btn-ink: #FBF0E9;
+  --btn-rim: rgba(255, 224, 212, 0.42);
+}
+.tone-peach {
+  --bg: #EFCFC1;
+  --ink: #3C2F3A;
+  --ink-soft: #54404A;
+  --ink-muted: #664751;
+  --accent: #744953;
+  --line: rgba(110, 78, 88, 0.22);
+  --clay-hi: #FCEDE5;
+  --clay-lo: #F4DACD;
+  --well: #E6C1B2;
+  --rim: rgba(255, 255, 255, 0.85);
+  --core: rgba(168, 122, 124, 0.30);
+  --near: rgba(110, 78, 88, 0.24);
+  --far: rgba(110, 78, 88, 0.36);
+  --well-shade: rgba(110, 78, 88, 0.30);
+  --btn-hi: #8F5F67;
+  --btn-lo: #7B505A;
+  --btn-ink: #FBF0E9;
+  --btn-rim: rgba(255, 224, 212, 0.42);
+}
+.tone-dusty {
+  --bg: #D3A79E;
+  --ink: #3C2F3A;
+  --ink-soft: #493641;
+  --ink-muted: #4C3742;
+  --accent: #4C3742;
+  --line: rgba(60, 47, 58, 0.22);
+  --clay-hi: #ECCDC2;
+  --clay-lo: #DDB6AB;
+  --well: #C6988F;
+  --rim: rgba(255, 240, 233, 0.75);
+  --core: rgba(110, 78, 88, 0.28);
+  --near: rgba(84, 58, 68, 0.28);
+  --far: rgba(84, 58, 68, 0.42);
+  --well-shade: rgba(84, 58, 68, 0.36);
+  --btn-hi: #574551;
+  --btn-lo: #3C2F3A;
+  --btn-ink: #FBF0E9;
+  --btn-rim: rgba(239, 207, 193, 0.34);
+}
+.tone-plum {
+  --bg: #6E4E58;
+  --ink: #FBF0E9;
+  --ink-soft: #F3DACE;
+  --ink-muted: #EFCFC1;
+  --accent: #EFCFC1;
+  --line: rgba(251, 240, 233, 0.20);
+  --clay-hi: #7A5862;
+  --clay-lo: #6A4A54;
+  --well: #573D47;
+  --rim: rgba(239, 207, 193, 0.30);
+  --core: rgba(60, 47, 58, 0.42);
+  --near: rgba(43, 32, 41, 0.34);
+  --far: rgba(43, 32, 41, 0.50);
+  --well-shade: rgba(43, 32, 41, 0.52);
+  --btn-hi: #FFF6F0;
+  --btn-lo: #EFCFC1;
+  --btn-ink: #3C2F3A;
+  --btn-rim: rgba(255, 255, 255, 0.95);
+}
+.tone-mauve {
+  --bg: #3C2F3A;
+  --ink: #FBF0E9;
+  --ink-soft: #E8CCC1;
+  --ink-muted: #DDB8AE;
+  --accent: #E6B9AE;
+  --line: rgba(251, 240, 233, 0.15);
+  --clay-hi: #55434F;
+  --clay-lo: #453642;
+  --well: #30252E;
+  --rim: rgba(239, 207, 193, 0.24);
+  --core: rgba(28, 20, 27, 0.48);
+  --near: rgba(24, 17, 23, 0.42);
+  --far: rgba(24, 17, 23, 0.60);
+  --well-shade: rgba(20, 14, 19, 0.62);
+  --btn-hi: #FFF6F0;
+  --btn-lo: #EFCFC1;
+  --btn-ink: #3C2F3A;
+  --btn-rim: rgba(255, 255, 255, 0.95);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-background-soft: var(--background-soft);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-inter);
-  --font-display: var(--font-display);
-  --color-surface: var(--surface);
-  --color-surface-elevated: var(--surface-elevated);
-  --color-card: var(--card);
-  --color-card-hover: var(--card-hover);
-  --color-border: var(--border);
-  --color-border-strong: var(--border-strong);
-  --color-accent: var(--accent-primary);
-  --color-accent-secondary: var(--accent-secondary);
-  --color-accent-hover: var(--accent-hover);
-  --color-success: var(--success);
-  --color-secondary: var(--secondary);
-  --color-muted: var(--muted-text);
-  --color-very-muted: var(--very-muted);
+  --font-display: var(--font-manrope);
+  --font-mono: var(--font-jetbrains);
 
-  /* Brand colour utilities: text-charcoal, bg-silver, border-signal … */
-  --color-charcoal: var(--charcoal);
-  --color-charcoal-deep: var(--charcoal-deep);
-  --color-charcoal-soft: var(--charcoal-soft);
-  --color-silver: var(--silver);
-  --color-silver-light: var(--silver-light);
-  --color-silver-bright: var(--silver-bright);
-  --color-silver-dark: var(--silver-dark);
-  --color-signal: var(--signal);
-  --color-signal-dark: var(--signal-dark);
-  --color-signal-bright: var(--signal-bright);
-  --color-obsidian: var(--obsidian-950);
-  --color-surface-1: var(--bg-secondary);
-  --color-surface-2: var(--bg-soft);
-  --color-line: var(--line-subtle);
-  --color-ink: var(--text-primary);
-  --color-ink-soft: var(--text-secondary);
-  --color-ink-muted: var(--text-muted);
-  --color-ink-950: var(--ink-950);
-  --color-ink-900: var(--ink-900);
-  --color-ink-850: var(--ink-850);
+  --color-mauve: var(--mauve);
+  --color-plum: var(--plum);
+  --color-rose: var(--rose);
+  --color-dusty: var(--dusty);
+  --color-peach: var(--peach);
+  --color-ivory: var(--ivory);
 
-  --animate-marquee: marquee 35s linear infinite;
+  /* Tone-aware roles */
+  --color-background: var(--bg);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-muted: var(--ink-muted);
+  --color-accent: var(--accent);
+  --color-line: var(--line);
+  --color-well: var(--well);
+
+  --radius-control: 16px;
+  --radius-card: 28px;
+  --radius-panel: 40px;
+
+  --animate-marquee: marquee 42s linear infinite;
 }
 
 @keyframes marquee {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
+  to { transform: translateX(-50%); }
 }
-
-@keyframes ambient-drift {
-  0% { transform: translate3d(-2%, 1%, 0); }
-  100% { transform: translate3d(3%, -2%, 0); }
+@keyframes cue {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(12px); }
 }
-
-@keyframes ambient-drift-reverse {
-  0% { transform: translate3d(2%, -1%, 0); }
-  100% { transform: translate3d(-3%, 2%, 0); }
-}
-
-@keyframes glass-reflection {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(200%); }
-}
-
-@keyframes scroll-cue {
-  0% { transform: translateY(-100%); }
-  60%, 100% { transform: translateY(200%); }
-}
-
-@keyframes signal-travel {
-  0% { left: 0%; opacity: 0; }
-  8% { opacity: 1; }
-  92% { opacity: 1; }
-  100% { left: 100%; opacity: 0; }
+@keyframes caret {
+  50% { opacity: 0; }
 }
 
 /* ============================================================
-   GLASS & MATERIAL UTILITY CLASSES
+   BASE
    ============================================================ */
 
-@layer utilities {
-  /* ============================================================
-     OBSIDIAN GLASS — translucent charcoal, a hairline of light on
-     the top edge, deep soft shadows. Blur is used sparingly.
-     ============================================================ */
-
-  /* ── Level 1: Soft glass (large text containers) ── */
-  .glass-soft {
-    background: linear-gradient(180deg, rgba(27, 31, 36, 0.55) 0%, rgba(19, 22, 26, 0.45) 100%);
-    backdrop-filter: blur(14px) saturate(120%);
-    -webkit-backdrop-filter: blur(14px) saturate(120%);
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 60px rgba(0, 0, 0, 0.35);
+@layer base {
+  /* No one-word last lines */
+  p {
+    text-wrap: pretty;
+  }
+  html {
+    background-color: var(--bg);
+    scroll-behavior: smooth;
+  }
+  body {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-inter), system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+  .tone-ivory, .tone-peach, .tone-dusty, .tone-plum, .tone-mauve {
+    color: var(--ink);
   }
 
-  /* ── Level 2: Standard glass ── */
-  .glass-panel {
-    background: linear-gradient(170deg, rgba(31, 35, 41, 0.70) 0%, rgba(17, 19, 23, 0.70) 100%);
-    backdrop-filter: blur(16px) saturate(120%);
-    -webkit-backdrop-filter: blur(16px) saturate(120%);
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 24px 60px rgba(0, 0, 0, 0.40);
-    border-radius: 24px;
-  }
-  .glass-panel::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    border-radius: inherit;
-    background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, transparent 35%);
+  /* Zero specificity, so an `absolute` / `fixed` utility on the same element wins. */
+  :where(.clay, .clay-btn) {
+    position: relative;
   }
 
-  /* ── Level 3: Crystal glass (small floating chips) ── */
-  .glass-crystal {
-    background: linear-gradient(170deg, rgba(36, 41, 48, 0.72) 0%, rgba(20, 23, 27, 0.72) 100%);
-    backdrop-filter: blur(18px) saturate(125%);
-    -webkit-backdrop-filter: blur(18px) saturate(125%);
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 20px 50px rgba(0, 0, 0, 0.45);
-    border-radius: 24px;
-  }
-  .glass-crystal::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    border-radius: inherit;
-    background: linear-gradient(135deg, rgba(255,255,255,0.06) 0%, transparent 40%);
+  /* Sections already carry enough space above their heading to clear the navigation */
+  :where(article[id], [data-anchor]) {
+    scroll-margin-top: 104px;
   }
 
-  /* ── Level 4: Elevated glass (navigation, drawer, overlays) ── */
-  .glass-elevated {
-    background: linear-gradient(180deg, rgba(22, 25, 30, 0.82) 0%, rgba(13, 15, 18, 0.86) 100%);
-    backdrop-filter: blur(20px) saturate(130%);
-    -webkit-backdrop-filter: blur(20px) saturate(130%);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 24px 60px rgba(0, 0, 0, 0.50);
-    border-radius: 24px;
+  ::selection {
+    background: var(--rose);
+    color: var(--ivory);
   }
-  .glass-elevated::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    border-radius: inherit;
-    background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, transparent 40%);
+}
+
+/* ============================================================
+   CLAY
+   ============================================================ */
+
+@layer components {
+  /* Raised surface: rim light top-left, core shadow bottom-right, soft drop. */
+  .clay {
+    background: linear-gradient(150deg, var(--clay-hi), var(--clay-lo) 78%);
+    border-radius: var(--radius-card);
+    box-shadow:
+      inset 1.5px 2px 3px var(--rim),
+      inset -4px -6px 12px var(--core),
+      4px 7px 14px -6px var(--near),
+      18px 30px 52px -20px var(--far);
+    transition: box-shadow 0.5s var(--ease-out-expo);
+  }
+  /* Smaller raised parts: chips, icon seats, round buttons. */
+  .clay-sm {
+    background: linear-gradient(150deg, var(--clay-hi), var(--clay-lo) 85%);
+    box-shadow:
+      inset 1px 1.5px 2px var(--rim),
+      inset -2px -3px 5px var(--core),
+      3px 5px 10px -4px var(--near);
+  }
+  /* Recessed surface: the same light, pressed inwards. */
+  .clay-well {
+    background: var(--well);
+    box-shadow:
+      inset 3px 4px 9px var(--well-shade),
+      inset -1.5px -2px 3px var(--rim);
+  }
+  /* The surface rises as its shadow spreads. */
+  .clay-lift {
+    transition: box-shadow 0.5s var(--ease-out-expo), translate 0.5s var(--ease-out-expo);
+  }
+  @media (hover: hover) {
+    .clay-lift:hover {
+      box-shadow:
+        inset 1.5px 2px 3px var(--rim),
+        inset -4px -6px 12px var(--core),
+        6px 12px 20px -8px var(--near),
+        28px 46px 72px -22px var(--far);
+    }
   }
 
-  /* ── Premium card: obsidian glass that warms with a faint red reflection on hover ── */
-  .premium-card {
-    background: linear-gradient(165deg, rgba(31, 35, 41, 0.72) 0%, rgba(15, 17, 21, 0.78) 100%);
-    backdrop-filter: blur(12px) saturate(120%);
-    -webkit-backdrop-filter: blur(12px) saturate(120%);
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    border-radius: 24px;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 24px 60px rgba(0, 0, 0, 0.38);
-    /* No `transform` here: cards are moved by Motion / TiltCard. */
-    transition: box-shadow 0.45s var(--ease-out-expo), border-color 0.45s ease;
+  .clay-btn {
+    background: linear-gradient(150deg, var(--btn-hi), var(--btn-lo) 80%);
+    color: var(--btn-ink);
+    box-shadow:
+      inset 1.5px 2px 3px var(--btn-rim),
+      inset -3px -4px 8px rgba(60, 47, 58, 0.22),
+      4px 7px 14px -5px var(--near),
+      10px 18px 30px -12px var(--far);
+    transition: box-shadow 0.35s var(--ease-out-expo), translate 0.35s var(--ease-out-expo), filter 0.35s ease;
   }
-  .premium-card::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    border-radius: inherit;
-    background: radial-gradient(90% 70% at 90% 0%, rgba(225, 6, 0, 0.10), transparent 60%);
-    opacity: 0;
-    transition: opacity 0.5s ease;
+  .clay-btn-soft {
+    background: linear-gradient(150deg, var(--clay-hi), var(--clay-lo) 85%);
+    color: var(--ink);
+    box-shadow:
+      inset 1.5px 2px 3px var(--rim),
+      inset -3px -4px 8px var(--core),
+      4px 7px 14px -5px var(--near);
+    transition: box-shadow 0.35s var(--ease-out-expo), translate 0.35s var(--ease-out-expo);
   }
-  .premium-card:hover {
-    border-color: rgba(255, 255, 255, 0.12);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 30px 70px rgba(0, 0, 0, 0.50);
+  @media (hover: hover) {
+    .clay-btn:hover, .clay-btn-soft:hover { translate: 0 -2px; }
+    .clay-btn:hover {
+      box-shadow:
+        inset 1.5px 2px 3px var(--btn-rim),
+        inset -3px -4px 8px rgba(60, 47, 58, 0.22),
+        6px 12px 20px -6px var(--near),
+        16px 28px 42px -14px var(--far);
+    }
   }
-  .premium-card:hover::before,
-  .premium-card:focus-within::before {
-    opacity: 1;
-  }
-
-  /* ── Ambient background ── */
-  .ambient-bg {
-    background-color: var(--bg-primary);
-  }
-
-  /* ── Glass pill / badge ── */
-  .glass-pill {
-    background: rgba(255, 255, 255, 0.04);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  /* Pressing pushes the clay in. */
+  .clay-btn:active, .clay-btn-soft:active {
+    translate: 0 1px;
+    box-shadow: inset 3px 4px 8px rgba(60, 47, 58, 0.34), inset -1px -1px 2px var(--btn-rim);
   }
 
-  /* ── Glass input ── */
-  .glass-input {
-    background: rgba(8, 9, 11, 0.55);
-    border: 1px solid var(--line-subtle);
-    color: var(--text-primary);
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
-    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+  .clay-input {
+    background: var(--well);
+    color: var(--ink);
+    border-radius: var(--radius-control);
+    box-shadow: inset 3px 4px 8px var(--well-shade), inset -1.5px -2px 3px var(--rim);
+    transition: box-shadow 0.25s ease;
   }
-  .glass-input::placeholder {
-    color: var(--text-muted);
-  }
-  .glass-input:focus {
-    border-color: var(--signal);
-    background: rgba(8, 9, 11, 0.75);
-    box-shadow: 0 0 0 1px var(--signal), 0 0 0 5px rgba(225, 6, 0, 0.12);
+  .clay-input::placeholder { color: var(--ink-muted); opacity: 1; }
+  .clay-input:focus-visible {
     outline: none;
+    box-shadow: inset 2px 3px 6px var(--well-shade), 0 0 0 2.5px var(--accent);
+  }
+  .clay-input[aria-invalid="true"] { box-shadow: inset 2px 3px 6px var(--well-shade), 0 0 0 2px var(--accent); }
+  select.clay-input {
+    appearance: none;
+    padding-right: 2.75rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236E4E58' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 1rem center;
   }
 
-  /* ── Hairline of light on glass edges ── */
-  .metal-edge {
-  }
-  .metal-edge::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    padding: 1px;
-    background: var(--edge-silver);
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    pointer-events: none;
-  }
-
-  /* ── Signal edge: the one card that should stand out ── */
-  .signal-edge::after {
-    background: linear-gradient(150deg, rgba(255,48,40,0.85) 0%, rgba(225,6,0,0.30) 35%, rgba(255,255,255,0.05) 70%, rgba(255,255,255,0.14) 100%);
-  }
-
-  /* ── Obsidian chip for markers and icons ── */
-  .metal-chip {
-    background: linear-gradient(160deg, #23272E 0%, #15181C 100%);
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 24px rgba(0, 0, 0, 0.45);
-  }
-
-  /* ── Charcoal satin surface ── */
-  .surface-charcoal {
-    background: var(--metal-charcoal);
-    color: var(--silver-bright);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 20px 50px rgba(0, 0, 0, 0.4);
-  }
-
-  /* ── Red-gradient fill for primary actions and progress ── */
-  .bg-signal-gradient {
-    background-image: var(--gradient-signal);
-  }
-
-  /* ── Pointer-following specular sheen (driven by --mx / --my on the parent) ── */
+  /* Pointer-following highlight (driven by --mx / --my from TiltCard). */
   .tilt-sheen {
     position: absolute;
     inset: 0;
     border-radius: inherit;
     pointer-events: none;
-    background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, 0.07), transparent 45%);
+    background: radial-gradient(420px circle at var(--mx, 30%) var(--my, 0%), var(--rim), transparent 55%);
     opacity: 0;
-    transition: opacity 0.4s ease;
+    transition: opacity 0.5s ease;
   }
-  .group:hover .tilt-sheen,
-  .group:focus-within .tilt-sheen {
-    opacity: 1;
-  }
-
-  /* ── Featured obsidian panel: deeper, with a top highlight ── */
-  .glass-dark {
-    --text-secondary: #C3C7CD;
-    --text-muted: #8A9099;
-    background: linear-gradient(165deg, rgba(42, 47, 54, 0.85) 0%, rgba(20, 23, 27, 0.92) 40%, rgba(10, 11, 14, 0.96) 100%);
-    backdrop-filter: blur(16px) saturate(115%);
-    -webkit-backdrop-filter: blur(16px) saturate(115%);
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    color: var(--text-primary);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 34px 80px rgba(0, 0, 0, 0.55);
+  @media (hover: hover) {
+    .group:hover > .tilt-sheen { opacity: 0.28; }
   }
 
-  /* ── Restrained Signal Red light pooling at the base of a panel ── */
-  .signal-glow {
-    background-image:
-      radial-gradient(110% 55% at 75% 112%, rgba(225, 6, 0, 0.34), rgba(143, 8, 5, 0.10) 45%, transparent 70%),
-      linear-gradient(165deg, rgba(42, 47, 54, 0.85) 0%, rgba(20, 23, 27, 0.92) 40%, rgba(10, 11, 14, 0.96) 100%);
+  /* Section background, easing out of the tone above and into the one below. */
+  /* Overlap by a pixel so fractional heights never leave a hairline between chapters */
+  .section-tone, .section-tone-out { margin-top: -1px; }
+  .section-tone {
+    background: linear-gradient(to bottom in oklab, var(--from, var(--bg)), var(--bg) var(--blend));
   }
-
-  /* ── Diagonal light rays across glass (decorative overlay, very faint on obsidian) ── */
-  .light-streaks {
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
+  .section-tone-out {
     background:
-      linear-gradient(118deg, transparent 14%, rgba(255, 255, 255, 0.07) 20%, transparent 27%),
-      linear-gradient(118deg, transparent 30%, rgba(255, 255, 255, 0.045) 33%, transparent 37%),
-      linear-gradient(118deg, transparent 50%, rgba(255, 255, 255, 0.03) 55%, transparent 62%);
+      linear-gradient(to top in oklab, var(--to), transparent var(--blend)),
+      linear-gradient(to bottom in oklab, var(--from, var(--bg)), var(--bg) var(--blend));
   }
 
-  /* ── Inner visual well of a card ── */
-  .glass-visual {
-    position: relative;
-    overflow: hidden;
-    background:
-      radial-gradient(90% 80% at 25% 0%, rgba(255, 255, 255, 0.07), transparent 60%),
-      linear-gradient(160deg, #1D2127 0%, #121418 100%);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 -20px 40px rgba(0, 0, 0, 0.35);
+  /* Type */
+  .display {
+    font-family: var(--font-manrope), system-ui, sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.05em;
+    word-spacing: 0.06em;
+    line-height: 1;
+    text-wrap: balance;
   }
-  .glass-visual-dark {
-    background:
-      radial-gradient(90% 80% at 30% 0%, rgba(192, 192, 192, 0.14), transparent 60%),
-      radial-gradient(70% 60% at 80% 120%, rgba(225, 6, 0, 0.30), transparent 70%),
-      linear-gradient(160deg, #23272D 0%, #14171B 55%, #0B0C0F 100%);
-    border-color: rgba(255, 255, 255, 0.08);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  .title {
+    font-family: var(--font-manrope), system-ui, sans-serif;
+    font-weight: 750;
+    letter-spacing: -0.03em;
+    line-height: 1.12;
   }
-
-  /* ── Section atmospheres: restrained radial light per chapter. Light pools sit
-        inside the section so no seam appears at its top or bottom edge. ── */
-  .atmo {
-    position: relative;
-    isolation: isolate;
-  }
-  .atmo::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background: var(--atmo, none);
-  }
-  .atmo-silver-left { --atmo: radial-gradient(42% 32% at 8% 45%, rgba(200, 205, 212, 0.07), transparent 70%); }
-  .atmo-silver-right { --atmo: radial-gradient(42% 32% at 92% 45%, rgba(200, 205, 212, 0.07), transparent 70%); }
-  .atmo-red-right { --atmo: radial-gradient(38% 32% at 94% 60%, rgba(225, 6, 0, 0.09), transparent 70%), radial-gradient(40% 30% at 10% 35%, rgba(200, 205, 212, 0.05), transparent 70%); }
-  .atmo-red-center { --atmo: radial-gradient(45% 32% at 50% 80%, rgba(225, 6, 0, 0.10), transparent 70%), radial-gradient(45% 28% at 50% 32%, rgba(200, 205, 212, 0.045), transparent 70%); }
-  .atmo-alt { --atmo: linear-gradient(180deg, transparent 0%, rgba(19, 22, 26, 0.85) 14%, rgba(19, 22, 26, 0.85) 86%, transparent 100%); }
-
-  /* ── Light-on-dark text tokens without a background (e.g. nav over the hero) ── */
-  .on-dark {
-    --charcoal: #F5F5F5;
-    --text-primary: #F5F5F5;
-    --text-secondary: #C4C4C4;
-    --text-muted: #9A9A9A;
-  }
-
-  /* ── Dark stage: the cinematic charcoal chapters (hero, footer) ── */
-  .dark-stage {
-    --charcoal: #F5F5F5;
-    --text-primary: #F5F5F5;
-    --text-secondary: #BDBDBD;
-    --text-muted: #8C8C8C;
-    background-color: var(--ink-950);
-    background-image:
-      radial-gradient(60% 55% at 70% 42%, rgba(192, 192, 192, 0.16), transparent 70%),
-      radial-gradient(40% 35% at 78% 80%, rgba(225, 6, 0, 0.08), transparent 70%),
-      linear-gradient(180deg, var(--ink-850) 0%, var(--ink-950) 100%);
-    color: var(--silver-bright);
-  }
-
-  /* ── Metallic hairline divider ── */
-  .metal-rule {
-    height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(160, 160, 160, 0.7) 20%, rgba(255, 255, 255, 0.9) 50%, rgba(160, 160, 160, 0.7) 80%, transparent);
-  }
-
-  /* ── Chapter label: "01 — The Idea" in precise monospaced caps ── */
-  .chapter-label {
+  .label {
     display: inline-flex;
     align-items: center;
-    gap: 0.75rem;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.24em;
-    text-transform: uppercase;
-    color: var(--text-muted);
+    gap: 0.7rem;
+    font-family: var(--font-jetbrains), ui-monospace, monospace;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--ink-muted);
   }
-  .chapter-label::before {
+  /* A bead of clay marks each chapter. */
+  .label::before {
     content: "";
-    width: 28px;
-    height: 1px;
-    background: var(--signal);
+    width: 14px;
+    height: 14px;
+    flex: none;
+    border-radius: 999px;
+    background: radial-gradient(circle at 32% 28%, var(--peach), var(--rose) 62%, #8F5F67);
+    box-shadow: 2px 3px 5px -1px var(--near);
   }
+}
 
-  /* ── Architectural grid texture ── */
-  .grid-texture {
-    background-image:
-      linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-    background-size: 40px 40px;
-  }
+/* Keyboard focus. Unlayered so it wins over utilities. */
+:where(a, button, [role="button"], summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* The custom cursor replaces the native one only where it actually runs. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html[data-cursor="custom"] * { cursor: none !important; }
 }
 
 /* ============================================================
-   BASE STYLES
+   PRELOADER
+   Server-rendered and styled here so it is correct at first paint.
+   Everything animated is transform / opacity, so it stays smooth
+   while the main thread compiles the 3D scene.
    ============================================================ */
 
-@layer base {
-  /* The display serif ships one weight: never let the browser fake bold. */
-  .font-display {
-    font-synthesis: none;
-    letter-spacing: -0.01em;
-  }
+.preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  overflow: hidden;
+  /* If scripts never run, CSS alone removes the overlay. */
+  animation: preloader-failsafe 0.6s ease 9s forwards;
+}
+@keyframes preloader-failsafe {
+  to { opacity: 0; visibility: hidden; }
+}
+html[data-intro="skip"] .preloader { display: none; }
 
-  /* Default positioning for material surfaces (their ::before / ::after
-     overlays need a containing block). Lives in the base layer with zero
-     specificity so an `absolute` / `fixed` utility on the same element wins. */
-  :where(.glass-panel, .glass-crystal, .glass-elevated, .premium-card, .glass-pill, .metal-edge) {
-    position: relative;
-  }
+.preloader-sheet {
+  position: absolute;
+  inset: 0 0 -12vh;
+  border-radius: 0 0 50% 50% / 0 0 12vh 12vh;
+  background: radial-gradient(75% 60% at 50% 40%, #8C656C 0%, var(--plum) 48%, #4E3A46 100%);
+  transition: transform 0.95s var(--ease-in-out-quart);
+}
+.preloader-content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.6s var(--ease-in-out-quart), opacity 0.4s ease;
+}
+.preloader[data-phase="exit"] { pointer-events: none; animation: none; }
+.preloader[data-phase="exit"] .preloader-sheet { transform: translateY(-114%); }
+.preloader[data-phase="exit"] .preloader-content { transform: translateY(-60px) scale(1.04); opacity: 0; }
 
-  body {
-    background-color: var(--bg-primary);
-    color: var(--text-primary);
-    font-family: var(--font-inter), sans-serif;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    overflow-x: hidden;
-  }
+.preloader-stage {
+  position: relative;
+  width: min(88vw, 58vh, 580px);
+  aspect-ratio: 1;
+  margin-block: -8% 0;
+  animation: preloader-emerge 0.9s var(--ease-out-expo) both;
+}
+@keyframes preloader-emerge {
+  from { transform: translateY(46px) scale(0.86); opacity: 0; }
+}
+.preloader-part {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transform: translateY(var(--drop, -22%)) rotate(var(--turn, 0deg));
+  transition: transform 0.75s var(--ease-out-expo), opacity 0.3s ease;
+}
+.preloader-part[data-in="true"] { opacity: 1; transform: none; }
 
-  html {
-    /* Own background so the body's gradients don't propagate to the root
-       canvas, where they'd be sized to the viewport and tile with a seam. */
-    background-color: var(--bg-primary);
-    scroll-behavior: smooth;
-    overflow-x: hidden;
-  }
-
-  #home, #work, #services, #process, #about, #pricing, #start-project, #start-a-project, #foundation {
-    scroll-margin-top: 100px;
-  }
-
-  .no-scrollbar::-webkit-scrollbar {
-    display: none;
-  }
-  .no-scrollbar {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
-
-  ::selection {
-    background: rgba(225, 6, 0, 0.35);
-    color: #FFFFFF;
-  }
+/* The object arrives first, then the name, then the indicator. */
+.preloader-brand { position: relative; animation: preloader-rise 0.8s var(--ease-out-expo) 0.35s both; }
+@keyframes preloader-rise {
+  from { transform: translateY(28px); opacity: 0; }
 }
 
-/* Visible keyboard focus everywhere. Unlayered on purpose so it wins over
-   `outline-none` utilities that were used for mouse styling. */
-:where(a, button, [role="button"], summary, [tabindex]:not([tabindex="-1"])):focus-visible {
-  outline: 2px solid var(--signal);
-  outline-offset: 3px;
+.preloader-track {
+  animation: preloader-rise 0.8s var(--ease-out-expo) 0.6s both;
+  width: min(240px, 60vw);
+  height: 12px;
+  margin-top: 1.75rem;
+  padding: 3px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #4A3540;
+  box-shadow: inset 2px 3px 5px rgba(43, 32, 41, 0.6), inset -1px -1px 2px rgba(239, 207, 193, 0.28);
+}
+.preloader-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #FFF6F0, var(--peach));
+  transform: translateX(-100%);
+  transition: transform 0.35s ease-out;
+}
+
+/* ============================================================
+   THE WORKROOM
+   ============================================================ */
+
+.workroom {
+  position: fixed;
+  z-index: 1800; /* above the page, below the mobile navigation */
+  margin: 0;
+  padding: 0;
+  max-width: none;
+  max-height: none;
+  color: var(--ink);
+  /* On phones it fills what the keyboard leaves visible (set from visualViewport) */
+  inset: var(--vv-top, 0px) 0 auto;
+  width: 100%;
+  height: var(--vv-height, 100dvh);
+  border-radius: 0;
+  transform-origin: 100% 100%;
+  animation: workroom-in 0.5s var(--ease-out-expo);
+}
+.workroom::backdrop { background: transparent; }
+@media (min-width: 640px) {
+  .workroom {
+    inset: auto 24px 24px auto;
+    width: 416px;
+    height: min(680px, calc(100dvh - 48px));
+    border-radius: 34px;
+  }
+}
+.workroom[data-closing] { animation: workroom-out 0.2s ease-in forwards; }
+@keyframes workroom-in {
+  from { opacity: 0; transform: translateY(28px) scale(0.94); }
+}
+@keyframes workroom-out {
+  to { opacity: 0; transform: translateY(18px) scale(0.96); }
+}
+
+.workroom-message { animation: workroom-message 0.45s var(--ease-out-expo); }
+@keyframes workroom-message {
+  from { opacity: 0; transform: translateY(12px); }
+}
+.workroom-dot { animation: workroom-dot 1.3s ease-in-out infinite; }
+@keyframes workroom-dot {
+  0%, 60%, 100% { transform: none; opacity: 0.55; }
+  30% { transform: translateY(-5px); opacity: 1; }
 }
 
 /* ============================================================
@@ -558,10 +528,8 @@
    ============================================================ */
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-  * {
+  html { scroll-behavior: auto; }
+  *, ::before, ::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

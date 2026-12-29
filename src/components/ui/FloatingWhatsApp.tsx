@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { FaWhatsapp } from "react-icons/fa6";
+import { MAIN_WHATSAPP } from "@/data/business";
 
 export function FloatingWhatsApp() {
   const [isVisible, setIsVisible] = useState(false);
@@ -18,10 +19,10 @@ export function FloatingWhatsApp() {
 
   return (
     <a
-      href="https://wa.me/919151741310"
+      href={MAIN_WHATSAPP.url}
       target="_blank"
       rel="noopener noreferrer"
-      className={`fixed left-5 md:left-auto md:right-6 z-50 flex items-center justify-center w-12 h-12 md:w-13 md:h-13 bg-[#25D366] text-white rounded-full shadow-[0_6px_20px_rgba(37,211,102,0.35)] hover:scale-105 active:scale-95 transition-all duration-300 ${
+      className={`fixed left-5 md:left-6 z-50 flex items-center justify-center w-12 h-12 md:w-13 md:h-13 clay-btn rounded-full transition-all duration-300 ${
         isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8 pointer-events-none"
       }`}
       style={{

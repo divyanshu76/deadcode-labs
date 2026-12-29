@@ -11,18 +11,16 @@ export const metadata = pageMetadata({
 
 export default function WorkPage() {
   return (
-    <div className="pt-32 pb-24 bg-background min-h-screen">
-      <Container>
-        <div className="max-w-3xl mb-16">
-          <h1 className="text-4xl md:text-6xl font-bold tracking-tight mb-6">
-            Our Work.
-          </h1>
-          <p className="text-lg text-secondary">
-            A selection of digital products, websites, and systems we've engineered.
+    <>
+      <div className="tone-dusty bg-background pb-10 pt-40 md:pt-52">
+        <Container>
+          <h1 className="display text-[length:clamp(52px,10vw,160px)]">Our Work.</h1>
+          <p className="mt-6 max-w-lg text-[17px] leading-relaxed text-ink-soft md:text-lg">
+            A selection of digital products, websites, and systems we&apos;ve engineered.
           </p>
-        </div>
-      </Container>
-      <FeaturedWorkSection />
-    </div>
+        </Container>
+      </div>
+      <FeaturedWorkSection from="dusty" to="ivory" fullPage />
+    </>
   );
 }

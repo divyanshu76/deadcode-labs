@@ -4,23 +4,17 @@
  * Add email/DB logic only in the API route — never here or in client components.
  */
 
-export type ProjectType =
-  | "Website"
-  | "E-commerce"
-  | "Web App"
-  | "SaaS"
-  | "AI Product"
-  | "Automation"
-  | "Other";
+import { BUDGET_OPTIONS } from "@/data/business";
 
-export type BudgetRange =
-  | "₹15k – ₹30k"
-  | "₹30k – ₹60k"
-  | "₹60k – ₹1L"
-  | "₹1L+"
-  | "Not sure yet";
+/** The form's fixed choices. The confirmation email repeats only these, never free text. */
+export const PROJECT_TYPES = ["Website", "E-commerce", "Web App", "SaaS", "AI Product", "Automation", "Other"] as const;
+export const CONTACT_METHODS = ["Email", "WhatsApp", "Phone Call"] as const;
 
-export type PreferredContact = "Email" | "WhatsApp" | "Phone Call" | "";
+export { BUDGET_OPTIONS };
+
+export type ProjectType = (typeof PROJECT_TYPES)[number];
+export type BudgetRange = (typeof BUDGET_OPTIONS)[number];
+export type PreferredContact = (typeof CONTACT_METHODS)[number] | "";
 
 /**
  * The canonical project inquiry payload.
@@ -63,6 +57,6 @@ export const EMPTY_INQUIRY: ProjectInquiry = {
 export interface ProjectInquiryResponse {
   success: boolean;
   message: string;
-  /** Returned on success — not displayed in UI but available if needed */
-  inquiryId?: string;
+  /** Whether the confirmation email was accepted for delivery. */
+  confirmationSent?: boolean;
 }
