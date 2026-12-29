@@ -13,7 +13,7 @@ export const metadata = pageMetadata({
 const EFFECTIVE = "December 18, 2026";
 const UPDATED = "December 18, 2026";
 
-const link = "text-signal-bright font-semibold underline hover:text-signal-dark break-words";
+const link = "font-semibold text-accent underline underline-offset-2 hover:text-ink break-words";
 
 function Mail() {
   return (
@@ -34,7 +34,7 @@ function Ext({ href, children }: { href: string; children: ReactNode }) {
 export default function DarkPrivacyPolicyPage() {
   return (
     <LegalLayout title="Privacy Policy" lastUpdated={UPDATED}>
-      <div className="flex flex-col sm:flex-row sm:items-center gap-5 p-5 sm:p-6 rounded-2xl border border-white/10 bg-white/[0.03]">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-5 clay-well rounded-[24px] p-5 sm:p-6">
         <Image
           src="/dark/dark-logo.png"
           alt="DARK app icon"
