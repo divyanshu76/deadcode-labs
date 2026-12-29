@@ -20,6 +20,8 @@ test("private details never leave the site", () => {
     ["PAN ABCDE1234F and GSTIN 09ABCDE1234F1Z5", ["ABCDE1234F", "09ABC"]],
     ["account 123456789012 IFSC HDFC0001234", ["123456789012", "HDFC0001234"]],
     ["rahul     at     gmail     dot     com", ["gmail"]],
+    ["Need a site   \nName: Priya Sharma", ["Priya", "Sharma"]],
+    ["Need a site \r\n\r\n\r\nName: Priya Sharma", ["Priya", "Sharma"]],
     ["pay me on priya@okhdfcbank", ["priya", "okhdfc"]],
     ["passport is K1234567", ["K1234567"]],
     ["my password is hunter2!", ["hunter2"]],

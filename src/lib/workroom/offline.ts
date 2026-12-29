@@ -1,46 +1,74 @@
 /**
- * The Workroom's own answer engine. It uses no AI: it matches a question, in
- * English, Hindi or Hinglish, to approved copy, and answers whenever live AI is
- * switched off or unavailable. Where nothing is approved it says so and points
- * to the studio. It must never state a price, date or policy of its own.
+ * The Workroom's own answer engine. It uses no AI: ./intents works out what a
+ * question is about, in English, Hindi or Hinglish, and this file answers from
+ * approved copy. It runs whenever live AI is switched off or unavailable. Where
+ * nothing is approved it says so and points to the studio. It must never state a
+ * price, date or policy of its own: every amount comes from the price list.
  */
-import { MAIN_WHATSAPP, QUOTE_WHATSAPP, REFUND_POLICY, STUDIO_EMAIL } from "@/data/business";
+import { MAIN_WHATSAPP, PRICE_FACTORS, QUOTE_WHATSAPP, REFUND_POLICY, STUDIO_EMAIL } from "@/data/business";
 import type { KnowledgeEntry, PriceEntry, StudioKnowledge } from "@/data/studio-knowledge";
+import { canJoin, clauses, dropRefusals, labelOf, matchTopics, read, subjectOf, SURE, UNSURE, type Match, type Subject, type Topic } from "./intents";
+import { normalise } from "./language";
+import type { ChatMessage } from "./shared";
 
-/** Keeps combining marks: Hindi vowel signs are part of the word. */
-const normalise = (text: string) => text.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
+type Market = PriceEntry["market"];
+
+/** What the conversation is about so far. Rebuilt from the visitor's own messages each time and never stored. */
+interface Context {
+  topic?: Topic | "project" | "more" | "plan";
+  subject?: Subject;
+  /** The last thing asked about a subject, so "what about a dashboard?" keeps asking it. */
+  aspect?: "price" | "timeline";
+  market: Market;
+  /** Plans in the order just listed, for "the second one". */
+  plans: string[];
+  /** What we offered in "Did you mean…?" */
+  offered: Topic[];
+}
+
+interface Turn {
+  reply: string;
+  context: Context;
+}
+
+// ─── Fixed wording ───────────────────────────────────────────────────────────
 
 const QUOTE_LINK = `[Get a quotation on WhatsApp](${QUOTE_WHATSAPP.url})`;
 const BRIEF_LINK = "[Send us your brief](/start-a-project)";
+const PERSON_LINK = `[WhatsApp](${MAIN_WHATSAPP.url})`;
 const ASK = `Message our studio on WhatsApp and we'll confirm it for your project.\n\n${QUOTE_LINK}`;
+const NOT_FIXED = "These are starting prices and indicative ranges, not fixed quotations.";
 
-const HANDOFF = `That's one for the studio to answer properly. ${BRIEF_LINK}, email ${STUDIO_EMAIL} or message us on [WhatsApp](${MAIN_WHATSAPP.url}).\n\nI can help with our services, prices, timelines, policies and past work. For a custom quotation, message our studio here.\n\n${QUOTE_LINK}`;
+const HANDOFF = `That's one for the studio to answer properly. ${BRIEF_LINK}, email ${STUDIO_EMAIL} or message us on ${PERSON_LINK}.\n\nI can help with our services, prices, timelines, policies and past work. For a custom quotation, message our studio here.\n\n${QUOTE_LINK}`;
 const LONG_HANDOFF = `Thank you for the detail. It deserves a proper look from the studio rather than a quick answer from me. ${BRIEF_LINK} so nothing gets lost, or message our studio on WhatsApp for a quotation based on your requirements.\n\n${QUOTE_LINK}`;
 const GREETING_REPLY = "Hello! I can help with our services, prices, timelines, policies and past work. What would you like to know?";
 
-const GREETING = /^(hi+|hey+|hello+|hlo|namaste|namaskar|नमस्ते|नमस्कार|good (morning|afternoon|evening))( (there|team|deadcode( labs)?))?$/;
-const THANKS = /^(ok(ay)? )?(thanks?|thank you|thankyou|thx|shukriya|dhanyavaad|dhanyawad|धन्यवाद|शुक्रिया)( (so much|a lot|very much|you))?$/;
-const PORTFOLIO = /\b(portfolio|case (study|studies)|(?<!for )examples?|samples?|(your|past|previous|recent|other|similar|aapka|aapke|apke) (work|projects?|clients?)|experience (with|in)|(have you|you have) (built|made|done)|projects? (dikhao|dikhaiye|dekhna))\b/;
-const PRICE = /\b(price|prices|prize|pricing|cost|costs|costing|charges?|fees?|costly|expensive|mehng[aei]|how much|kitna|kitne|kitni|rates?|budget)\b|कितन|कीमत|दाम|खर्च|रेट/;
-const WEB_APP = /\b(web ?apps?|web applications?|dashboards?|portals?|crm|erp|software|(admin )?panels?|(booking|management|inventory|billing|appointment|ordering) (system|app|platform))\b/;
+const GREETING = /^(hi+|hey+|hello+|hlo|helo|namaste|namaskar|ram ram|नमस्ते|नमस्कार|good (morning|afternoon|evening))( (there|team|sir|bhai|ji|जी|everyone|deadcode( labs)?))*$/;
+const THANKS = /^(ok(ay)? |great |perfect )?(thanks?|thank you|thankyou|thx|shukriya|dhanyavaad|dhanyawad|धन्यवाद|शुक्रिया)( (so much|a lot|very much|you|bhai|sir|ji))*$/;
+const BYE = /^(ok(ay)? )?(bye+( bye)?|good ?bye|good night|see you( later)?|alvida)$/;
+const YES = /^(yes|yeah|yep|yup|ya|sure|ok|okay|haan?|han|ha|ji haan?|haan? ji|theek hai|thik hai|please do|of course|हां|हाँ|जी हां|ठीक है)( (please|ji|sir|जी))*$/;
+const NO = /^(no|nope|nah|nahi|nahin|ji nahi|not really|no thanks|no thank you|नहीं|जी नहीं)$/;
 
-/** Longer messages describe something of their own, so a keyword is not enough to answer them. */
-const MAX_TOPIC_WORDS = 14;
+/** Longer messages describe something of their own, so one keyword is not enough to answer them. */
+const LONG_MESSAGE_WORDS = 14;
 
-type Answer = string | ((knowledge: StudioKnowledge) => string | undefined);
-
-/** Replies for questions no approved entry covers. They restate published facts or say what needs confirming. */
+/** Replies for topics no approved entry covers. They restate published facts or say what needs confirming. */
 const REPLIES = {
-  assistant: `I'm the studio's automated assistant. I give answers prepared by the DEADCODE LABS team, not AI-written ones. To talk to a person, message us on [WhatsApp](${MAIN_WHATSAPP.url}) or email ${STUDIO_EMAIL}.`,
-  language: `I recognise common questions in English, Hindi and Hinglish, though my answers are in English. Aap apna sawaal Hinglish mein pooch sakte hain. To talk to a person, message us on [WhatsApp](${MAIN_WHATSAPP.url}).`,
-  nda: `An NDA can restrict us from showing your project in our portfolio. If you need one, please arrange it with the studio before sharing anything confidential: email ${STUDIO_EMAIL} or message us on [WhatsApp](${MAIN_WHATSAPP.url}).`,
+  assistant: `I'm the studio's automated assistant. I give answers prepared by the DEADCODE LABS team, not AI-written ones. To talk to a person, message us on ${PERSON_LINK} or email ${STUDIO_EMAIL}.`,
+  memory: `I can only follow this chat while it's open in this browser tab. I don't remember earlier chats, and we don't store them. If you've already spoken with the studio, message us on ${PERSON_LINK} or email ${STUDIO_EMAIL}.`,
+  language: `I recognise common questions in English, Hindi and Hinglish, though my answers are in English. Aap apna sawaal Hinglish mein pooch sakte hain. To talk to a person, message us on ${PERSON_LINK}.`,
+  nda: `An NDA can restrict us from showing your project in our portfolio. If you need one, please arrange it with the studio before sharing anything confidential: email ${STUDIO_EMAIL} or message us on ${PERSON_LINK}.`,
   discount: `We don't publish any discounts, so I can't promise one. Our prices are starting prices and indicative ranges, and the final figure depends on what you need, so a smaller scope can change it. Tell our studio your budget on WhatsApp and we'll quote for what fits.\n\n${QUOTE_LINK}`,
   emi: `We don't publish an EMI option. Work is billed in milestones, and your project's agreement sets out the amounts and dates. ${ASK}`,
   hosting: `Domain and hosting charges aren't part of our published prices. They need to be confirmed for your project. Putting the finished site live is the last stage of how we work. ${ASK}`,
+  hidden: `The website shows starting prices, not a full quotation. Taxes, domain and hosting, maintenance and third-party services aren't included in those figures, and the studio confirms them for each project. Your written proposal or agreement sets out what you pay, so check it before you pay anything. ${ASK}`,
   revisions: `The number of revisions is confirmed for each project, so check that it's written in your proposal before you pay. Requests outside the agreed scope need a separate agreement and may add cost and time. ${REFUND_POLICY.short}\n\n${BRIEF_LINK} or ask our studio on WhatsApp.\n\n${QUOTE_LINK}`,
+  training: `If you want to update the site yourself, say so in your brief, so the studio can confirm how that would work and include it in your proposal. ${ASK}`,
+  hours: `We don't publish working hours or reply times. The studio works online, so you can write at any time: message us on ${PERSON_LINK} or email ${STUDIO_EMAIL}.`,
   mobileApp: `We build websites and web applications, which open in a phone's browser. Native Android or iPhone apps aren't on our published list of services, so please check with the studio before planning around one. ${ASK}`,
   seo: `SEO isn't on our published list of services, and we don't guarantee search rankings. Performance and responsive checks are part of how we refine every site. If SEO matters to you, mention it in your brief so the studio can confirm what's possible. ${ASK}`,
-  notListed: `That isn't on our published list of services: we focus on websites, e-commerce, web applications, SaaS, AI features and automation. If you need it as part of a project, ask the studio.\n\nSee [all our services](/services) or message us on [WhatsApp](${MAIN_WHATSAPP.url}).`,
+  marketing: `Digital marketing, ads and social media aren't on our published list of services. We focus on building the website, store or system behind them. If you need marketing as well, ask the studio to confirm what's possible. ${ASK}`,
+  notListed: `That isn't on our published list of services: we focus on websites, e-commerce, web applications, SaaS, AI features and automation. If you need it as part of a project, ask the studio.\n\nSee [all our services](/services) or message us on ${PERSON_LINK}.`,
   integrations: `Integrations are quoted as part of your project, because they affect the price. Tell our studio which services you want to connect and we'll confirm what's possible. ${ASK}`,
   redesign: `Yes, you can bring us an existing website. ${BRIEF_LINK}: there's a place for your current address. The studio will look at what needs to change and quote for it.\n\n${QUOTE_LINK}`,
   terms: "The website shows starting prices and indicative ranges. A written proposal or signed agreement governs every project, and it sets out the scope and terms before work begins. You can read our [service terms](/service-terms) and [terms and conditions](/terms-and-conditions).",
@@ -49,86 +77,80 @@ const REPLIES = {
   social: "You'll find links to our founder's social profiles, including Instagram and LinkedIn, at the bottom of every page on this site, and our direct contact details on the [contact page](/contact).",
   careers: `We don't have any openings listed here. You're welcome to email ${STUDIO_EMAIL}.`,
   comparison: `The right choice depends on your project: what it has to do, your budget and who will look after it. I'd rather not guess. ${BRIEF_LINK} and the studio can advise you, or message us on WhatsApp.\n\n${QUOTE_LINK}`,
-  thanks: "You're welcome! If anything else comes to mind, just ask.",
 } as const;
 
-/** Common wordings and what answers them: a reply above, or the title of an approved entry. The first match wins, so narrow topics come first. */
-const TOPICS: [RegExp, Answer][] = [
-  [/\b(refund\w*|money back|chang\w+ (my|our) mind|(paisa|paise) (wapas|vapas))\b|रिफ|(पैसे|पैसा) वापस/, entryFor("What is your refund policy?")],
-  [/\bcancel\w*\b/, entryFor("Can I cancel my project?")],
-  [/\b(nda|non disclosure|confidential\w*)\b/, REPLIES.nda],
-  [/\b(are you (a |an )?(real|human|person|bot|robot|ai|chatgpt)|is this (a |an )?(bot|robot|ai|human)|chatgpt)\b/, REPLIES.assistant],
-  [/^(?!.*\b(make|build|web ?site|site|app)\b).*\b(hindi|hinglish)\b/, REPLIES.language],
-  [/\b(hiring|vacanc(y|ies)|internships?|careers?|job openings?)\b/, REPLIES.careers],
+const THANKS_REPLY = "You're welcome! If anything else comes to mind, just ask.";
+const NO_REPLY = "No problem. If you'd like to know anything else about our services, prices or past work, just ask.";
+const NEXT_STEP = `The next step is to tell us about your project. ${BRIEF_LINK} or message our studio on WhatsApp for a quotation.\n\n${QUOTE_LINK}`;
+const REFUSED = `No problem, that can stay out of your project. Tell us what you do need: ${BRIEF_LINK.replace("Send", "send")}, or message our studio on WhatsApp.\n\n${QUOTE_LINK}`;
 
-  // Named services and extras, before the general price and timeline wordings they often come with
-  [/\b(domains?|hosting|ssl)\b/, REPLIES.hosting],
-  [/\b(maintenance|maintain|support (after|post)|(after|post) (the )?(launch|delivery)|bug fix\w*)\b/, entryFor("Do you provide maintenance?")],
-  [/\b(revisions?|changes|(don t|do not|dont|didn t|did not) like|not (happy|satisfied)|unhappy|pasand (nahi|nhi|na))\b/, REPLIES.revisions],
-  [/\b(discounts?|coupons?|any offers?|special offers?|negotia\w+|bargain|cheaper|sasta (kar|karo|kardo)|kam (karo|kar do|kijiye|karoge))\b/, REPLIES.discount],
-  [/\b(emi|instal?lments?|pay later|pay in (parts|instal\w+)|kist(on)?)\b/, REPLIES.emi],
-  [/\b(how long|how (soon|fast|quickly)|how much time|how many (days|weeks|months)|timelines?|deadlines?|delivery (time|date)|urgent(ly)?|asap|kitn[ae] (din|time|samay|hafte|mahine)|kab tak|(in|within) (a|an|one|two|three|\d+) (days?|weeks?|months?))\b|कितन[ाे] (दिन|समय|टाइम)|कब तक/, entryFor("How long does development take?")],
-  [/\bwhy (should|would|do) (i|we)\b.*\b(you|deadcode)\b|\bwhy (choose )?(you|deadcode)\b|\b(freelancers?|reviews?|testimonials?|trust\w*|genuine|legit\w*|scam|fraud|fake)\b/, whyUs],
-  [/\b(compare|versus|vs|better than|difference between|or (a |an )?(shopify|wordpress|wix))\b/, REPLIES.comparison],
-  [/\b(mobile apps?|android|ios|iphone|play ?store|app ?store|flutter|react native|phone apps?)\b/, REPLIES.mobileApp],
-  [/\b(seo|search engines?|google rank\w*|rank\w* (on|in) google)\b/, REPLIES.seo],
-  [/\b(logos?|branding|graphics?( design\w*)?|video editing|social media|digital marketing|(google|facebook|meta) ads?|content writing|copywriting|photography)\b/, REPLIES.notListed],
-  [/\b(integrat\w+|connect \w+( \w+)? (to|with)|razorpay|paytm|phonepe|paypal|shiprocket|payment gateways?|google (analytics|sheets)|zoho|tally)\b/, REPLIES.integrations],
-  [/\b(down|broken|hacked|crash\w*|not working|slow|band (ho|hai))\b.*\b(web ?site|site|app)\b|\b(web ?site|site|app)\b.*\b(down|broken|hacked|crash\w*|not working|slow|band (ho|hai))\b/, entryFor("How do I contact DeadCode Labs?")],
-  [/\b(contracts?|agreements?|proposals?|terms( and conditions)?|t c)\b(?<!payment terms)/, REPLIES.terms],
-  [/\b((is|are|keep) (my|our) data|data (safe|privacy|security)|privacy)\b/, REPLIES.data],
-  [/\b(work|open|look|opens|works|looks)\b.*\b(on|in) (a |my |the )?(mobiles?|phones?|tablets?)\b|\b(mobile (friendly|responsive)|responsive)\b/, REPLIES.responsive],
-  [/\b(redesign\w*|revamp\w*|(old|existing|current|purani) (web ?)?sites?)\b/, REPLIES.redesign],
+// ─── Approved entries ────────────────────────────────────────────────────────
 
-  [/\b(international\w*|overseas|abroad|outside india|foreign\w*|usd|dollars?|usa|uk|uae|canada|australia|america\w*|(us|u s) (clients?|customers?|compan(y|ies)|based|market))\b/, entryFor("Do you accept international clients?")],
-  [/\b(advance|deposit|upfront|invoice|bill|milestones?|payment (terms?|methods?|options?|modes?)|how (do|can|should) (i|we) pay|kaise pay|upi|gst|tax(es)?)\b/, entryFor("What are your payment terms?")],
-  [/\b(saas)\b/, entryFor("How much does a custom SaaS application cost?")],
-  [/\b(ai|automation|automate|chatbots?)\b/, entryFor("Do you provide AI automation?")],
-  [/\b(minimum|cheapest|lowest|sabse (kam|sasta|sasti)|kam se kam)\b/, entryFor("What is the minimum website price in India?")],
-  [/\b(which|what|konsa|kaunsa|kaun sa)\b.*\b(package|plan)s?\b|\b(package|plan)s\b/, planList],
-  [/\bbusiness (web ?site|site)\b/, entryFor("How much does a business website cost?")],
-  [/\b(quot(e|es|ation|ations)|estimate)\b/, entryFor("How do I request a custom quotation?")],
-  [PRICE, entryFor("How much does a website cost?")],
+/** Topics answered word for word by an approved entry. */
+const ENTRIES: Partial<Record<Topic, string>> = {
+  refund: "What is your refund policy?",
+  cancel: "Can I cancel my project?",
+  problem: "How do I contact DeadCode Labs?",
+  maintenance: "Do you provide maintenance?",
+  ownership: "Ownership",
+  payment: "What are your payment terms?",
+  timeline: "How long does development take?",
+  quote: "How do I request a custom quotation?",
+  ai: "Do you provide AI automation?",
+  ecommerce: "E-Commerce Systems",
+  process: "How a project runs",
+  start: "How can I start a project?",
+  contact: "How do I contact DeadCode Labs?",
+  team: "Team",
+  registration: "Registration",
+  about: "About DEADCODE LABS",
+  services: "What services do you offer?",
+};
 
-  [/\b(start|begin|shuru)\b.*\b(project|website|work|kaam)\b|\b(project|website|kaam)\b.*\b(start|begin|shuru)\b/, entryFor("How can I start a project?")],
-  [/\b(own|owns|ownership|source code|copyright)\b/, entryFor("Ownership")],
-  [/\b(process|stages|steps|what happens (next|after)|kaise (kaam|kam)|(kaam|kam) kaise|how (do|does) (you|it|a project) (work|run))\b/, entryFor("How a project runs")],
-  [/\b(contact|phone|whatsapp|email|call|human|(talk|speak|baat)( \w+){0,3} (to|with|person|someone|team|founder|kar\w*))\b|संपर्क|फ़?ोन|नंबर/, entryFor("How do I contact DeadCode Labs?")],
-  [/\b(instagram|insta|linkedin|github|facebook|twitter|social (links?|profiles?|handles?))\b/, REPLIES.social],
-  [/\b(founders?|owner|ceo|team|who (runs|founded|made|owns))\b/, entryFor("Team")],
-  [/\b(registered|registration|msme|udyam)\b/, entryFor("Registration")],
-  [/\b(tech|technolog(y|ies)|stack|frameworks?|wordpress|wix|php|laravel|react|next ?js|python|tools)\b/, tools],
-  [/\b(e ?commerce|online (stores?|shops?)|shopping|shopify|sell( \w+){0,3} online)\b/, entryFor("E-Commerce Systems")],
-  [WEB_APP, entryFor("Web Applications")],
-  [/\b(want|need|looking for|can you|could you|will you|chahiye|banwan[aei]|banana|banani)\b.*\b(web ?site|site|landing page)\b|\b(web ?site|site|landing page)\b.*\b(chahiye|banwan[aei]|banana|banani)\b|\b(simple|basic|small|new) (web ?site|site)\b|\b(web ?site|site) for (my|our|a|an)\b|(वेबसाइट|साइट).*(चाहिए|बनवा|बनान)/, entryFor("How can I start a project?")],
-  [/\b(who are you|about (you|deadcode|the studio|your (studio|company))|where are you|located|location|office)\b/, entryFor("About DEADCODE LABS")],
-  [/\b(services?|what (all )?(do|can) you (do|offer|build|make))\b|सेवा|क्या (करते|बनाते)/, entryFor("What services do you offer?")],
-];
-
-/** "I don't want AI" is not a question about AI. */
-const UNWANTED = /\b(don t|dont|do not|not|no|without|skip)( \w+){0,2} (ai|automation|chatbots?|saas|software|app|apps)\b/g;
+/** "Tell me more" continues with these entries. */
+const MORE: Partial<Record<NonNullable<Context["topic"]>, string[]>> = {
+  refund: ["Refund and cancellation policy"],
+  cancel: ["Refund and cancellation policy"],
+  timeline: ["What affects a timeline", "How a project runs"],
+  process: ["What affects a timeline"],
+  start: ["How a project runs"],
+  payment: ["Payment structure", "Not confirmed yet"],
+  emi: ["Payment structure", "Not confirmed yet"],
+  hosting: ["Not confirmed yet"],
+  hidden: ["Not confirmed yet"],
+  discount: ["Quotes are not contracts"],
+  maintenance: ["Maintenance and support"],
+  revisions: ["What affects a timeline"],
+  international: ["Not confirmed yet"],
+  ai: ["AI Product Design", "Workflow Automation"],
+  automation: ["AI Product Design"],
+  software: ["FinFlow", "SaaS & Systems"],
+  saas: ["SaaS & Systems", "FinFlow"],
+  ecommerce: ["CozyCraft", "Ashirwad Hampers"],
+  services: ["Web Experiences", "E-Commerce Systems", "Web Applications", "AI Product Design", "Workflow Automation", "SaaS & Systems"],
+  team: ["About DEADCODE LABS", "Registration"],
+  about: ["Team", "Registration"],
+};
 
 function findEntry({ entries }: StudioKnowledge, title: string) {
   const matches = entries.filter((e) => normalise(e.title) === normalise(title));
   return matches.find((e) => e.category === "faq") ?? matches[0];
 }
 
-function entryFor(title: string) {
-  return (knowledge: StudioKnowledge) => {
-    const entry = findEntry(knowledge, title);
-    return entry && describe(entry);
-  };
-}
-
 /** Facts are written for the AI, so turn their addresses into links a visitor can use. */
 const withLinks = (body: string) =>
-  body.replace(/\s*Live: (https:\/\/\S+)\s*Case study: (\/\S+)$/, "\n\n[Read the case study]($2) or [visit the live site]($1).");
+  body
+    .replace(/\s*Live: (https:\/\/\S+)\s*Case study: (\/\S+)$/, "\n\n[Read the case study]($2) or [visit the live site]($1).")
+    .replace(/Full policy: (\/\S+)$/, "[Read the full policy]($1)");
 
-function describe(entry: KnowledgeEntry): string {
-  if (entry.category === "faq") return entry.body;
-  const more = entry.category === "service" ? "\n\nSee [all our services](/services) or [start a project](/start-a-project)." : "";
-  return `**${entry.title}**: ${withLinks(entry.body)}${more}`;
+const describe = (entry: KnowledgeEntry) => (entry.category === "faq" ? entry.body : `**${entry.title}**: ${withLinks(entry.body)}`);
+
+function fromEntries(knowledge: StudioKnowledge, ...titles: string[]) {
+  const found = titles.flatMap((title) => findEntry(knowledge, title) ?? []);
+  return found.length ? found.map(describe).join("\n\n") : undefined;
 }
+
+const servicePage = (text: string | undefined) => text && `${text}\n\nSee [all our services](/services) or [start a project](/start-a-project).`;
 
 /** Facts a visitor can check, rather than claims about being better. */
 function whyUs(knowledge: StudioKnowledge) {
@@ -145,90 +167,306 @@ function tools({ entries }: StudioKnowledge) {
   return lines.length ? `These are the tools we typically use:\n\n${lines.join("\n")}\n\nIf you need something else, tell us in [your brief](/start-a-project) and the studio will confirm.` : undefined;
 }
 
-const indian = ({ prices }: StudioKnowledge) => prices.filter((p) => p.market === "india" && p.price);
-const NOT_FIXED = "These are starting prices and indicative ranges, not fixed quotations.";
-const planLine = (p: PriceEntry) => `- **${p.plan}** (${p.price}): ${p.details.split(" Suited to: ")[0]}`;
-
-function planList(knowledge: StudioKnowledge) {
-  const plans = indian(knowledge);
-  return plans.length ? `For projects in India:\n\n${plans.map(planLine).join("\n")}\n\n${NOT_FIXED} Tell our studio what you need and we'll suggest what fits.\n\n${QUOTE_LINK}` : undefined;
-}
-
-/** "What's in the starter plan?" The rupee plan answers unless only the dollar list has that name. */
-function namedPlan(asked: string, knowledge: StudioKnowledge) {
-  if (!/\b(plans?|packages?|includes?|included|kya milega|kya kya)\b/.test(asked)) return undefined;
-  const names = [...new Set(asked.match(/\b(starter|professional|business|advanced|enterprise|premium)\b/g))].filter((n, _, all) => n !== "business" || all.length === 1);
-  if (names.length > 1) return planList(knowledge);
-  const [name] = names;
-  const plan = name && [...knowledge.prices].sort((a, b) => a.market.localeCompare(b.market)).find((p) => p.price && normalise(p.plan).includes(name));
-  return plan ? `**${plan.plan}** (${plan.price}, for projects ${plan.market === "india" ? "in India" : "outside India"}): ${plan.details}\n\nThis isn't a fixed list of inclusions. Your written proposal sets out exactly what you get.\n\n${QUOTE_LINK}` : undefined;
-}
-
-const UNITS: Record<string, number> = { k: 1e3, thousand: 1e3, hazar: 1e3, hazaar: 1e3, lakh: 1e5, lakhs: 1e5, lac: 1e5, lacs: 1e5 };
-
-/** "My budget is ₹40,000": the plans that start within it. */
-function withinBudget(question: string, knowledge: StudioKnowledge) {
-  const text = question.toLowerCase();
-  if (!/\bbudget\b|(₹|\brs\b|\binr\b|\brupees\b).*\b(get|enough|possible|milega|banegi|ban)\b|\b(get|build)\b.*(₹|\brs\b|\binr\b)/.test(text)) return undefined;
-  const amounts = [...text.matchAll(/(\d[\d,]*(?:\.\d+)?)\s*(k|thousand|haza+r|lakhs?|lacs?)?\b/g)].map(([, n, unit]) => Number(n.replaceAll(",", "")) * (UNITS[unit] ?? 1));
-  const budget = Math.max(...amounts);
-  if (!(budget >= 1000)) return undefined;
-  const plans = indian(knowledge).filter((p) => Number(p.price!.match(/₹([\d,]+)/)?.[1].replaceAll(",", "")) <= budget);
-  if (!plans.length) return entryFor("What is the minimum website price in India?")(knowledge);
-  return `With a budget of ₹${budget.toLocaleString("en-IN")}, these plans start within it, for projects in India:\n\n${plans.map(planLine).join("\n")}\n\n${NOT_FIXED} The final figure depends on what you need.\n\n${QUOTE_LINK}`;
+function portfolio({ entries }: StudioKnowledge) {
+  const projects = entries.filter((e) => e.category === "project");
+  return projects.length ? `Here is some of our work:\n\n${projects.map((p) => `- **${p.title}**: ${p.body.split(" Live: ")[0]}`).join("\n")}\n\n[See the case studies](/work)` : undefined;
 }
 
 /** A project mentioned by name, however it is spaced: "fin flow", "cozy crafts". */
-function namedProject(asked: string, projects: KnowledgeEntry[]) {
+function namedProject(asked: string, { entries }: StudioKnowledge) {
   const words = asked.split(" ");
   const joined = words.join("");
-  return projects.find((p) => {
+  return entries.find((p) => {
     const name = normalise(p.title);
-    return words.includes(name.split(" ")[0]) || (name.length > 5 && joined.includes(name.replaceAll(" ", "")));
+    return p.category === "project" && (words.includes(name.split(" ")[0]) || (name.length > 5 && joined.includes(name.replaceAll(" ", ""))));
   });
 }
 
-function match(question: string, knowledge: StudioKnowledge): string | undefined {
-  const asked = normalise(question);
-  const exact = knowledge.entries.find((e) => e.category === "faq" && normalise(e.title) === asked);
-  if (exact) return exact.body;
-  if (GREETING.test(asked)) return GREETING_REPLY;
-  if (THANKS.test(asked)) return REPLIES.thanks;
-  if (asked.split(" ").length > MAX_TOPIC_WORDS) return undefined;
+// ─── Prices, always from the price list ──────────────────────────────────────
 
-  const projects = knowledge.entries.filter((e) => e.category === "project");
-  const project = namedProject(asked, projects);
-  if (project) return describe(project);
-  if (projects.length && PORTFOLIO.test(asked)) {
-    const list = projects.map((p) => `- **${p.title}**: ${p.body.split(" Live: ")[0]}`).join("\n");
-    return `Here is some of our work:\n\n${list}\n\n[See the case studies](/work)`;
-  }
+type Priced = PriceEntry & { price: string };
+const pricesIn = (market: Market, { prices }: StudioKnowledge) => prices.filter((p): p is Priced => p.market === market && !!p.price);
 
-  // A dollar sign is punctuation, so it is gone from `asked`
-  if (/\$\s?\d/.test(question)) return entryFor("Do you accept international clients?")(knowledge);
-  const priced = withinBudget(question, knowledge) ?? namedPlan(asked, knowledge);
-  if (priced) return priced;
+/** The lowest amount in "Starting from ₹30,000–₹35,000". */
+const lowest = (p: Priced) => Number(p.price.match(/[₹$]\s?([\d,]+)/)?.[1].replaceAll(",", "") ?? NaN);
+const amount = (p: Priced) => p.price.match(/[₹$].*$/)?.[0] ?? p.price;
+const summary = (p: Priced) => p.details.split(" Suited to: ")[0];
+const place = (market: Market) => (market === "india" ? "in India" : "outside India");
 
-  const wanted = asked.replace(UNWANTED, " ");
-  for (const [pattern, answer] of TOPICS) {
-    if (!pattern.test(wanted)) continue;
-    // Web applications have their own price range
-    const chosen = pattern === PRICE && WEB_APP.test(wanted) ? entryFor("How much does a custom SaaS application cost?") : answer;
-    const reply = typeof chosen === "string" ? chosen : chosen(knowledge);
-    if (reply) return reply;
-  }
-  return undefined;
+const priceLines = (plans: Priced[]) => plans.map((p) => `- **${p.plan}**: ${p.price}`).join("\n");
+/** Dollar plans share one description, so only the rupee ones are worth repeating. */
+const planLines = (plans: Priced[]) => plans.map((p) => (p.market === "india" ? `- **${p.plan}** (${p.price}): ${summary(p)}` : `- **${p.plan}**: ${p.price}`)).join("\n");
+
+function websitePrices(market: Market, knowledge: StudioKnowledge) {
+  const plans = pricesIn(market, knowledge);
+  if (market === "international") return internationalReply(knowledge, false);
+  if (!plans.length) return fromEntries(knowledge, "How much does a website cost?");
+  return `For projects in India:\n\n${priceLines(plans)}\n\n${NOT_FIXED} The final figure depends on the ${PRICE_FACTORS} you need.`;
 }
 
-export function offlineAnswer(question: string, knowledge: StudioKnowledge): string {
-  const answer = match(question, knowledge);
-  if (answer) return answer;
-  if (normalise(question).split(" ").length <= MAX_TOPIC_WORDS) return HANDOFF;
-  // A long message often ends with the actual question
-  const questions = question.match(/[^.?!।\n]+\?/g) ?? [];
-  for (const q of questions.reverse()) {
-    const reply = match(q, knowledge);
-    if (reply) return reply;
+/** `intro`: opens with the approved answer to "do you work with clients abroad?" */
+function internationalReply(knowledge: StudioKnowledge, intro = true) {
+  const entry = findEntry(knowledge, "Do you accept international clients?")?.body;
+  const plans = pricesIn("international", knowledge);
+  if (!plans.length || !entry) return entry;
+  return `${intro ? `${entry.split(/ ?For projects outside India/)[0]} ` : ""}For projects outside India:\n\n${priceLines(plans)}\n\nThese are not fixed quotations. For an accurate one, message our studio on WhatsApp.\n\n${QUOTE_LINK}`;
+}
+
+const cheapestFirst = (market: Market, knowledge: StudioKnowledge) => pricesIn(market, knowledge).sort((a, b) => lowest(a) - lowest(b));
+
+function minimumPrice(market: Market, knowledge: StudioKnowledge) {
+  const [cheapest] = cheapestFirst(market, knowledge);
+  if (!cheapest) return fromEntries(knowledge, "What is the minimum website price in India?");
+  return `Our starting price is **${amount(cheapest)}** for projects ${place(market)}. That is the ${cheapest.plan} plan${market === "india" ? `: ${summary(cheapest).replace(/^./, (c) => c.toLowerCase())}` : "."}\n\nIt is a starting price, not a fixed quotation. The final figure depends on the ${PRICE_FACTORS} you need.\n\n${QUOTE_LINK}`;
+}
+
+/** Prices of the plans whose name or description fits, or nothing when none does. */
+function plansFor(pattern: RegExp, intro: string, knowledge: StudioKnowledge) {
+  const plans = pricesIn("india", knowledge).filter((p) => pattern.test(`${p.plan} ${summary(p)}`));
+  return plans.length ? `${intro}\n\n${planLines(plans)}\n\n${NOT_FIXED} The final figure depends on what you need.\n\n${QUOTE_LINK}` : undefined;
+}
+
+function priceOf(subject: Subject | undefined, market: Market, knowledge: StudioKnowledge): string | undefined {
+  if (subject === "mobileApp") return REPLIES.mobileApp;
+  if (subject === "redesign") return REPLIES.redesign;
+  if (subject === "ai" || subject === "automation") return fromEntries(knowledge, ENTRIES.ai!);
+  if (market === "international") return internationalReply(knowledge, false);
+  if (subject === "simple") return minimumPrice(market, knowledge);
+  if (subject === "business") return plansFor(/business website/i, "For business websites in India:", knowledge) ?? fromEntries(knowledge, "How much does a business website cost?");
+  if (subject === "software" || subject === "saas") return plansFor(/application|software|saas/i, "For dashboards, web applications and SaaS products in India:", knowledge) ?? fromEntries(knowledge, "How much does a custom SaaS application cost?");
+  if (subject === "ecommerce") {
+    const plans = pricesIn(market, knowledge);
+    if (plans.length) return `We don't publish a separate price for online stores. These are our prices for projects in India, and the studio will confirm where your store fits:\n\n${planLines(plans)}\n\n${NOT_FIXED}\n\n${QUOTE_LINK}`;
   }
-  return LONG_HANDOFF;
+  return websitePrices(market, knowledge);
+}
+
+function planList(market: Market, knowledge: StudioKnowledge) {
+  const plans = pricesIn(market, knowledge);
+  return plans.length ? `For projects ${place(market)}:\n\n${planLines(plans)}\n\n${NOT_FIXED} Tell our studio what you need and we'll suggest what fits.\n\n${QUOTE_LINK}` : undefined;
+}
+
+const planDetail = (p: Priced) =>
+  `**${p.plan}** (${p.price}, for projects ${place(p.market)}): ${p.details}\n\nThis isn't a fixed list of inclusions. Your written proposal sets out exactly what you get.\n\n${QUOTE_LINK}`;
+
+const PLAN_WORDS = /\b(starter|professional|business|advanced|enterprise|premium)\b/g;
+
+/** Plans named in the question. The visitor's own market comes first, then whichever list has that name. */
+function namedPlans(wording: string, market: Market, knowledge: StudioKnowledge): Priced[] {
+  const names = [...new Set(wording.match(PLAN_WORDS))].filter((n, _, all) => n !== "business" || all.length === 1);
+  const priced = [...pricesIn(market, knowledge), ...pricesIn(market === "india" ? "international" : "india", knowledge)];
+  return names.flatMap((name) => priced.find((p) => normalise(p.plan).includes(name)) ?? []);
+}
+
+const UNITS: Record<string, number> = { k: 1e3, thousand: 1e3, hazar: 1e3, hazaar: 1e3, हजार: 1e3, lakh: 1e5, lakhs: 1e5, lac: 1e5, lacs: 1e5, लाख: 1e5 };
+const AMOUNT = /(\d[\d,]*(?:\.\d+)?)\s*(k|thousand|haza+r|हजार|lakhs?|lacs?|लाख)?(?![\p{L}\p{N}])/gu;
+
+/** "My budget is ₹40,000": the plans that start within it. A bare amount counts once prices are being discussed. */
+function withinBudget(question: string, wording: string, context: Context, knowledge: StudioKnowledge) {
+  const text = question.toLowerCase().replaceAll("\u093c", "");
+  const dollars = /\$|\b(usd|dollars?)\b/.test(text);
+  const rupees = /₹|\brs\b|\binr\b|\brupees\b/.test(`${text} ${wording}`);
+  const amounts = [...text.matchAll(AMOUNT)].map(([, n, unit]) => ({ value: Number(n.replaceAll(",", "")) * (UNITS[unit] ?? 1), unit }));
+  if (!amounts.length) return undefined;
+  const money = dollars || rupees || amounts.some((a) => a.unit);
+  const discussing = context.aspect === "price" && wording.split(" ").length <= 6 && !/\b(day|week|month|page|year)\b/.test(wording);
+  if (!(/\bbudget\b/.test(wording) || (money && /\b(get|make|enough|possible|have|website|in|me|mein|hai)\b/.test(wording)) || discussing)) return undefined;
+
+  const market: Market = dollars || (!rupees && context.market === "international") ? "international" : "india";
+  const budget = Math.max(...amounts.map((a) => a.value));
+  if (!(budget >= (market === "india" ? 1000 : 50))) return undefined;
+  const plans = pricesIn(market, knowledge);
+  if (!plans.length) return undefined;
+  const affordable = plans.filter((p) => lowest(p) <= budget);
+  if (!affordable.length) return { reply: minimumPrice(market, knowledge), plans: [], market };
+  const written = market === "india" ? `₹${budget.toLocaleString("en-IN")}` : `$${budget.toLocaleString("en-US")}`;
+  return {
+    reply: `With a budget of ${written}, these plans start within it, for projects ${place(market)}:\n\n${planLines(affordable)}\n\n${NOT_FIXED} The final figure depends on what you need.\n\n${QUOTE_LINK}`,
+    plans: affordable.map((p) => p.plan),
+    market,
+  };
+}
+
+// ─── Answering ───────────────────────────────────────────────────────────────
+
+function answerTopic(topic: Topic, subject: Subject | undefined, market: Market, knowledge: StudioKnowledge): string | undefined {
+  switch (topic) {
+    case "price":
+      return priceOf(subject, market, knowledge);
+    case "minimum":
+      return minimumPrice(market, knowledge);
+    case "hourly":
+      return `We don't publish an hourly rate. ${websitePrices(market, knowledge) ?? ASK}`;
+    case "plans":
+      return planList(market, knowledge);
+    case "international":
+      return internationalReply(knowledge);
+    case "saas":
+      return priceOf("saas", market, knowledge);
+    case "software":
+      return servicePage(fromEntries(knowledge, "Web Applications"));
+    case "automation":
+      return servicePage(fromEntries(knowledge, "Workflow Automation"));
+    case "ecommerce":
+      return servicePage(fromEntries(knowledge, ENTRIES.ecommerce!));
+    case "whyUs":
+      return whyUs(knowledge);
+    case "tech":
+      return tools(knowledge);
+    case "portfolio":
+      return portfolio(knowledge);
+    default:
+      return topic in REPLIES ? REPLIES[topic as keyof typeof REPLIES] : fromEntries(knowledge, ENTRIES[topic]!);
+  }
+}
+
+/** Joins replies to separate requests, keeping one WhatsApp button at the end. */
+function join(parts: { topic: Topic; reply: string }[]) {
+  const bodies = parts.map(({ topic, reply }) => `**${labelOf(topic).replace(/^./, (c) => c.toUpperCase())}**\n\n${reply.replaceAll(QUOTE_LINK, "").replaceAll(` ${ASK.split("\n")[0]}`, "").trim()}`);
+  return `${bodies.join("\n\n")}\n\n${QUOTE_LINK}`;
+}
+
+const POINTS_BACK = /\b(it|that|this|these|those|them|same|iska|iski|iske|uska|uski|uske|isme|usme|yeh|ye|wo|woh)\b|इसक|उसक|इसमें/;
+const ORDINALS: [RegExp, number][] = [
+  [/\b(first|1st|pehla|pehli|pahla)\b|पहल[ाी]/, 0],
+  [/\b(second|2nd|dusra|dusri|doosra|doosri)\b|दूसर[ाी]/, 1],
+  [/\b(third|3rd|teesra|teesri|tisra|tisri)\b|तीसर[ाी]/, 2],
+  [/\b(fourth|4th|chautha|chauthi|last)\b|चौथ[ाी]/, 3],
+];
+const BIGGER = /\b(next|higher|bigger|above|upgrade|better) (one|plan|package|level)\b|\b(upar|bada|badi|usse upar) (wala|wali)\b/;
+const SMALLER = /\b(cheaper|lower|smaller) (one|plan|package|level)\b|\b(chhota|chota|sasta|niche) (wala|wali)\b/;
+const ASKS_MORE = /^(ok |okay |please |can you |could you )*(tell me |give me |show me |i want |know |explain )*(a (bit|little) )?(more|details?|elaborate|explain)( (about |on )?(it|that|this|details?|info\w*|please|batao|bataiye|batana|btao|बताओ|बताइए))*$|\bmore (batao|bataiye|btao|बताओ|बताइए)\b|\b(explain|simpler|detail|details)\b.*\b(that|this|it|again|words|me|mein|batao|please)\b|^(thoda )?(detail|vistar) (me|mein|se)\b/;
+const ASKS_ABOUT_ANOTHER = /^(and|what about|how about|more|or|phir|then|ok|और)\b|\b(ka|ki|ke liye|ke|का|की|के लिए)$/;
+const IS_FINAL = /\b(final|fixed|exact|total|confirmed?|pakka|guaranteed)\b/;
+
+function converse(question: string, before: Context, knowledge: StudioKnowledge): Turn {
+  const asked = normalise(question);
+  const said = (reply: string, change: Partial<Context> = {}): Turn => ({ reply, context: { ...before, offered: [], plans: [], ...change } });
+  const keep = (reply: string): Turn => ({ reply, context: before });
+
+  if (GREETING.test(asked)) return keep(GREETING_REPLY);
+  if (THANKS.test(asked) || BYE.test(asked)) return keep(THANKS_REPLY);
+  if (NO.test(asked)) return said(NO_REPLY);
+
+  const give = (topic: Topic, subject?: Subject, market = before.market): Turn | undefined => {
+    const reply = answerTopic(topic, subject, market, knowledge);
+    if (!reply) return undefined;
+    const aspect = topic === "price" || topic === "minimum" || topic === "plans" || topic === "international" ? "price" : topic === "timeline" ? "timeline" : undefined;
+    const listed = topic === "plans" || (topic === "price" && reply.includes("\n- **")) ? pricesIn(market, knowledge).filter((p) => reply.includes(`**${p.plan}**`)).map((p) => p.plan) : topic === "minimum" ? cheapestFirst(market, knowledge).slice(0, 1).map((p) => p.plan) : [];
+    return said(reply, { topic, subject, aspect, market: topic === "international" ? "international" : market, plans: listed });
+  };
+
+  if (YES.test(asked)) return (before.offered[0] && give(before.offered[0])) || (before.topic ? said(NEXT_STEP, { topic: "start" }) : keep(GREETING_REPLY));
+
+  const { wanted: wording, refused } = dropRefusals(read(question));
+  const words = wording ? wording.split(" ").length : 0;
+  const long = asked.split(" ").length > LONG_MESSAGE_WORDS;
+  const short = words <= 6;
+  const subject = subjectOf(wording);
+  const pointsBack = POINTS_BACK.test(asked);
+
+  // An approved question, word for word. Prices still come from the price list.
+  const exact = knowledge.entries.find((e) => e.category === "faq" && normalise(e.title) === asked);
+  if (exact) {
+    const topic = matchTopics(wording)[0]?.topic;
+    return (topic && ["price", "minimum", "saas", "international"].includes(topic) && give(topic, subject)) || said(exact.body, { topic, subject });
+  }
+
+  if (!long) {
+    const project = namedProject(asked, knowledge);
+    if (project) return said(describe(project), { topic: "project" });
+
+    // Follow-ups that make no sense without what came before
+    if (before.topic) {
+      const pick = ORDINALS.find(([pattern]) => pattern.test(asked))?.[1];
+      if (pick !== undefined && before.offered[pick]) return give(before.offered[pick]) ?? keep(HANDOFF);
+      const plan = pick !== undefined && pricesIn(before.market, knowledge).find((p) => p.plan === (/\blast\b/.test(asked) ? before.plans.at(-1) : before.plans[pick]));
+      const step = before.plans.length !== 1 ? 0 : BIGGER.test(asked) ? 1 : SMALLER.test(asked) ? -1 : 0;
+      if (step) {
+        const all = cheapestFirst(before.market, knowledge);
+        const next = all[all.findIndex((p) => p.plan === before.plans[0]) + step];
+        if (next) return said(planDetail(next), { topic: "plan", aspect: "price", plans: [next.plan] });
+      }
+      if (plan) return said(planDetail(plan), { topic: "plan", aspect: "price", plans: before.plans });
+      if (ASKS_MORE.test(asked) || ASKS_MORE.test(wording)) {
+        const more = before.topic === "price" || before.topic === "plan" || before.topic === "plans" || before.topic === "minimum" ? planList(before.market, knowledge) : fromEntries(knowledge, ...(MORE[before.topic] ?? []));
+        return said(more ?? HANDOFF, { topic: "more" });
+      }
+      if (before.aspect === "price" && short && IS_FINAL.test(asked)) return said(`${NOT_FIXED} ${REPLIES.terms.split(". ").slice(1).join(". ")}\n\n${QUOTE_LINK}`, { topic: "terms" });
+      if (before.aspect === "price" && short && /\b(india|indian|rupees)\b|भारत/.test(wording)) return give("price", before.subject, "india") ?? keep(HANDOFF);
+    }
+
+    const budget = withinBudget(question, wording, before, knowledge);
+    if (budget?.reply) return said(budget.reply, { topic: "price", aspect: "price", market: budget.market, plans: budget.plans });
+    const market: Market = /\brupees\b|₹|\b(in india|india me|india mein)\b/.test(wording) || question.includes("₹") ? "india" : before.market;
+    const plans = /\b(plan|include\w*|what what|get|difference|wala|suits?)\b/.test(wording) || words <= 2 ? namedPlans(wording, market, knowledge) : [];
+    if (plans.length === 1) return said(planDetail(plans[0]), { topic: "plan", aspect: "price", market: plans[0].market, plans: [plans[0].plan] });
+    if (plans.length > 1) return give("plans", undefined, market) ?? keep(HANDOFF);
+  }
+
+  const market: Market = /\brupees\b/.test(wording) || question.includes("₹") ? "india" : before.market;
+  const strongEnough = (m: Match | undefined, whole: boolean) => !!m && (long && !whole ? m.strength >= 4 : m.confidence >= SURE);
+
+  // "Price and how many days?": answer each request, when they are clearly different ones
+  const parts = clauses(question);
+  if (parts.length > 1 || long) {
+    const found = new Map<Topic, string>();
+    for (const part of parts) {
+      const best = matchTopics(dropRefusals(read(part)).wanted)[0];
+      if (!strongEnough(best, !long) || !canJoin(best.topic) || normalise(part).split(" ").length > LONG_MESSAGE_WORDS + 4) continue;
+      const reply = found.has(best.topic) ? undefined : answerTopic(best.topic, subject, market, knowledge);
+      if (reply) found.set(best.topic, reply);
+    }
+    // Cancelling and refunds share one policy
+    if (found.has("refund")) found.delete("cancel");
+    const replies = [...found].slice(0, 3).map(([topic, reply]) => ({ topic, reply }));
+    if (replies.length > 1) return said(join(replies), { topic: replies.at(-1)!.topic, subject, aspect: found.has("price") ? "price" : undefined, market });
+    if (long) return (replies[0] && give(replies[0].topic, subject, market)) || said(LONG_HANDOFF, { subject });
+  }
+
+  const matches = matchTopics(wording);
+  const best = matches[0];
+
+  // "What about a dashboard?" asks the last question again, about something else
+  const named: Topic[] = ["ecommerce", "software", "saas", "ai", "automation", "mobileApp", "start", "redesign"];
+  if (before.aspect && subject && short && (!best || named.includes(best.topic)) && (ASKS_ABOUT_ANOTHER.test(wording) || words <= 2)) {
+    const turn = give(before.aspect, subject, market);
+    if (turn) return turn;
+  }
+
+  if (strongEnough(best, true)) {
+    // "And how much is that?" is about whatever we were just discussing
+    const about = subject ?? (pointsBack || words <= 4 ? before.subject ?? subjectFrom(before.topic) : undefined);
+    const talkedOf = before.topic && before.topic in ENTRIES || before.topic && before.topic in REPLIES ? (before.topic as Topic) : undefined;
+    if (best.topic === "price" && !subject && (pointsBack || words <= 4) && talkedOf && PRICED_BY_STUDIO.has(talkedOf)) return give(talkedOf, before.subject, market) ?? keep(HANDOFF);
+    const turn = give(best.topic, best.topic === "price" ? about : subject ?? subjectFrom(best.topic), market);
+    if (turn) return turn;
+  }
+
+  if (refused && !(best && best.confidence >= UNSURE)) return said(REFUSED, { topic: "start" });
+
+  // Not sure enough to answer: ask, rather than guess
+  const options = matches.filter((m) => m.confidence >= UNSURE).slice(0, 3);
+  if (options.length) {
+    const list = options.map((m) => `- ${labelOf(m.topic).replace(/^./, (c) => c.toUpperCase())}`).join("\n");
+    return { reply: `I'm not sure I understood that. Did you mean:\n\n${list}\n\nSay yes, or ask it another way. You can also ask the studio on ${PERSON_LINK}.`, context: { ...before, offered: options.map((m) => m.topic) } };
+  }
+  return keep(HANDOFF);
+}
+
+/** Topics whose own reply already explains what they cost. */
+const PRICED_BY_STUDIO = new Set<Topic>(["hosting", "maintenance", "seo", "marketing", "notListed", "integrations", "revisions", "emi", "training"]);
+
+function subjectFrom(topic: Context["topic"]): Subject | undefined {
+  return topic === "ecommerce" || topic === "software" || topic === "saas" || topic === "ai" || topic === "automation" || topic === "mobileApp" || topic === "redesign" ? topic : undefined;
+}
+
+/**
+ * Answers the last message. Earlier ones only give it context: what "it" or "the
+ * second one" means. Our own replies are ignored, since the browser sends them.
+ */
+export function offlineAnswer(messages: Pick<ChatMessage, "role" | "content">[], knowledge: StudioKnowledge): string {
+  let turn: Turn = { reply: HANDOFF, context: { market: "india", plans: [], offered: [] } };
+  for (const { role, content } of messages) if (role === "user") turn = converse(content, turn.context, knowledge);
+  return turn.reply;
 }

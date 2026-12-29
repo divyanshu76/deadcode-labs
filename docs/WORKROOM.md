@@ -58,22 +58,31 @@ a limit for itself with one quick refused request.
 
 ## Prepared answers
 
-`src/lib/workroom/offline.ts` matches a question in English, Hindi or Hinglish to:
+These use no AI. Three files in `src/lib/workroom/` do the work:
 
-- an approved entry: prices, refunds, services, FAQs, projects, company details;
-- a reply in `REPLIES`, for topics with nothing approved, such as discounts, EMI,
-  hosting or SEO. These say it needs the studio's confirmation and link to WhatsApp;
-- plans and budgets, built from the `studio_pricing` rows;
-- otherwise, a handoff to the brief form, email and WhatsApp.
+- `language.ts` turns English, Hinglish and Hindi, with common misspellings, into one
+  small vocabulary, so "kitne din lagenge" and "how many days will it take" read alike;
+- `intents.ts` scores the question against each topic. Words that rule a topic out are
+  under `unless`, "I don't want AI" is removed before scoring, and unfamiliar words lower
+  the score, so "price of gold" isn't answered with our prices;
+- `offline.ts` writes the reply. A score of 3 or more is answered, 2 to 3 gets "Did you
+  mean…?", and anything lower is handed to the brief form, email and WhatsApp.
 
-It works with the database down. It reads only the latest message, so it can't
-follow a conversation, and it can't give advice.
+Replies come from approved entries, from the `studio_pricing` rows, or from `REPLIES` for
+topics with nothing approved, such as discounts, EMI, hosting or SEO. Those say the studio
+will confirm. Every price comes from `studio_pricing`, even when an FAQ also mentions it:
+the FAQ's own figures are used only if there are no published prices.
 
-**To teach it a new wording,** add it to `TOPICS`: the first match wins, so narrow
-topics come before general ones. Add the question to `tests/workroom.test.ts` and
-run `npm test`. A new FAQ row in Supabase is matched only when a visitor asks it
-word for word, until `TOPICS` points to it. When you approve a policy, such as a
-discount, replace its text in `REPLIES`.
+Follow-ups such as "and for an online store?", "the second one" or "aur batao" are worked
+out from the visitor's messages in the current chat, sent with each question. Nothing is
+stored on the server, and our own earlier replies are ignored because the browser sends them.
+
+It works with the database down. It can't give advice or handle a question no topic covers.
+
+**When an answer is wrong,** add the question to `tests/workroom-questions.test.ts`, then a
+word in `language.ts` or a signal in `intents.ts`, and run `npm test`. A new FAQ row in
+Supabase is matched only when a visitor asks it word for word, until a topic points to it
+in `ENTRIES`. When you approve a policy, such as a discount, replace its text in `REPLIES`.
 
 ## Use a different AI service
 
