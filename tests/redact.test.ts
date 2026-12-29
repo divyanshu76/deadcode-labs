@@ -19,6 +19,7 @@ test("private details never leave the site", () => {
     ["aadhaar 2345 6789 0123", ["2345", "6789"]],
     ["PAN ABCDE1234F and GSTIN 09ABCDE1234F1Z5", ["ABCDE1234F", "09ABC"]],
     ["account 123456789012 IFSC HDFC0001234", ["123456789012", "HDFC0001234"]],
+    ["rahul     at     gmail     dot     com", ["gmail"]],
     ["pay me on priya@okhdfcbank", ["priya", "okhdfc"]],
     ["passport is K1234567", ["K1234567"]],
     ["my password is hunter2!", ["hunter2"]],
@@ -64,6 +65,6 @@ test("the studio's own published details survive in earlier replies", () => {
 
 test("a very long hostile message is handled quickly", () => {
   const started = Date.now();
-  for (const piece of ["a.", "1 ", "one ", "a at ", "-", "x@", "A1", "address is "]) redact(piece.repeat(6000 / piece.length));
+  for (const piece of ["a.", "1 ", "one ", "a at ", "-", "x@", "A1", "address is ", " ", "\n", "\t ", "a at" + " ".repeat(40), "a [ at" + " ".repeat(300), "a at b" + " ".repeat(90) + "dot "]) redact(piece.repeat(Math.ceil(6000 / piece.length)));
   assert.ok(Date.now() - started < 1000, `${Date.now() - started} ms`);
 });

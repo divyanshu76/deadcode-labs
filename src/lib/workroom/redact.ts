@@ -69,5 +69,7 @@ const RULES: Rule[] = [
 ];
 
 export function redact(text: string): string {
-  return RULES.reduce((result, [pattern, replacement]) => result.replace(pattern, replacement as string), text);
+  // Long runs of spaces would make the patterns slow, and mean nothing
+  const compact = text.replace(/(\s{3})\s+/g, "$1");
+  return RULES.reduce((result, [pattern, replacement]) => result.replace(pattern, replacement as string), compact);
 }

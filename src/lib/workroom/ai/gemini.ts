@@ -143,6 +143,7 @@ async function* stream({ system, messages, signal }: ReplyRequest): AsyncGenerat
 export const gemini: AiProvider = {
   name: "Gemini",
   isConfigured: () => Boolean(process.env.GEMINI_API_KEY?.trim()),
-  servesCountry: (country) => !NOT_SERVED.has(country),
+  // An unknown country might be one of them. Only local development, which has no country, is let through.
+  servesCountry: (country) => (/^[A-Z]{2}$/.test(country) ? !NOT_SERVED.has(country) : process.env.NODE_ENV === "development"),
   stream,
 };

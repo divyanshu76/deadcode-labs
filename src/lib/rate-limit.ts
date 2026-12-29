@@ -48,13 +48,30 @@ function viaCloudflare(ip: string): boolean {
   return family !== 0 && CLOUDFLARE.check(ip, family === 6 ? "ipv6" : "ipv4");
 }
 
+/**
+ * One connection usually holds a whole IPv6 /64, so its billions of addresses
+ * count as one visitor. IPv4 written as IPv6 counts as the IPv4 address.
+ */
+function visitorKey(ip: string): string {
+  const mapped = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i)?.[1];
+  if (mapped) return mapped;
+  if (isIP(ip) !== 6) return ip;
+  const [head, tail = ""] = ip.toLowerCase().split("::");
+  const start = head ? head.split(":") : [];
+  const end = tail ? tail.split(":") : [];
+  const groups = ip.includes("::") ? [...start, ...Array(Math.max(0, 8 - start.length - end.length)).fill("0"), ...end] : start;
+  return `${groups.slice(0, 4).map((g) => parseInt(g, 16).toString(16)).join(":")}::/64`;
+}
+
+/** Identifies the visitor for rate limits. */
 export function getClientIp(req: Request): string {
   const ip = connectingIp(req);
-  return (viaCloudflare(ip) && req.headers.get("cf-connecting-ip")) || ip;
+  return visitorKey((viaCloudflare(ip) && req.headers.get("cf-connecting-ip")) || ip);
 }
 
 /** The visitor's country as a two-letter code, or "" when unknown. */
 export function getClientCountry(req: Request): string {
-  const cloudflare = viaCloudflare(connectingIp(req)) ? req.headers.get("cf-ipcountry") : null;
-  return (cloudflare || req.headers.get("x-vercel-ip-country") || "").toUpperCase();
+  // Through Cloudflare, the host only knows where Cloudflare is
+  const country = req.headers.get(viaCloudflare(connectingIp(req)) ? "cf-ipcountry" : "x-vercel-ip-country");
+  return (country ?? "").toUpperCase();
 }

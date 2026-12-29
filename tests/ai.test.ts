@@ -86,12 +86,12 @@ test("only free models are ever called", async () => {
 
 test("nothing is sent without a key, or for visitors Google's free terms exclude", async () => {
   google(() => sse(said("ok", { finishReason: "STOP" })));
-  for (const country of ["DE", "FR", "IE", "NO", "GB", "CH", "XX"]) assert.equal(await reasonOf(run(createAssistant(gemini), { country })), "region", country);
+  for (const country of ["DE", "FR", "IE", "NO", "GB", "CH", "XX", "T1", ""]) assert.equal(await reasonOf(run(createAssistant(gemini), { country })), "region", country);
   delete process.env.GEMINI_API_KEY;
   assert.equal(await reasonOf(run(createAssistant(gemini))), "not_configured");
   assert.equal(sent.length, 0);
   process.env.GEMINI_API_KEY = KEY;
-  for (const country of ["IN", "US", "AE", "AU", ""]) assert.equal(await reasonOf(run(createAssistant(gemini), { country })), "answered", country);
+  for (const country of ["IN", "US", "AE", "AU"]) assert.equal(await reasonOf(run(createAssistant(gemini), { country })), "answered", country);
 });
 
 test("a limit from Google pauses live AI for as long as it asks", async (t) => {
@@ -215,5 +215,16 @@ test("Cloudflare's visitor headers count only when the connection is Cloudflare'
   assert.deepEqual([getClientIp(from("162.158.1.1")), getClientCountry(from("162.158.1.1"))], ["203.0.113.9", "DE"]);
   assert.deepEqual([getClientIp(from("2606:4700::1")), getClientCountry(from("2606:4700::1"))], ["203.0.113.9", "DE"]);
   assert.deepEqual([getClientIp(from("198.51.100.7")), getClientCountry(from("198.51.100.7"))], ["198.51.100.7", "SG"]);
+  // Cloudflare without a country must not fall back to where Cloudflare is
+  assert.equal(getClientCountry(new Request("https://deadcode.space", { headers: { "x-forwarded-for": "162.158.1.1", "x-vercel-ip-country": "SG" } })), "");
   assert.deepEqual([getClientIp(new Request("http://localhost")), getClientCountry(new Request("http://localhost"))], ["unknown", ""]);
+});
+
+test("addresses in one IPv6 network count as one visitor", () => {
+  const key = (ip: string) => getClientIp(new Request("https://deadcode.space", { headers: { "x-forwarded-for": "162.158.1.1", "cf-connecting-ip": ip } }));
+  assert.equal(key("2001:db8:1:2::1"), key("2001:0DB8:1:2:ffff:abcd:1:9"));
+  assert.notEqual(key("2001:db8:1:2::1"), key("2001:db8:1:3::1"));
+  assert.equal(key("2001:db8::1"), "2001:db8:0:0::/64");
+  assert.equal(key("::ffff:203.0.113.9"), "203.0.113.9");
+  assert.equal(key("203.0.113.9"), "203.0.113.9");
 });
