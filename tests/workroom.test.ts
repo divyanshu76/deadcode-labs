@@ -61,10 +61,10 @@ test("required questions get the approved answer without live AI", () => {
 test("prepared answers also cover projects, services and the company", () => {
   const cases: [string, RegExp][] = [
     ["Tell me about LUXE", /real-estate[^]*\(\/work\/luxe-real-estate\)[^]*\(https:\/\/luxe-real-estate-blond\.vercel\.app\/\)/],
-    ["what is fin flow?", /financial analytics[^]*\(\/work\/finflow\)/],
+    ["what is dukaan x?", /Android app[^]*\(\/work\/dukaanx\)[^]*\[get it on Google Play\]\(https:\/\/play\.google\.com\/store\/apps\/details\?id=com\.dukaanx\.dukaanx\)/],
     ["cozycrafts kya hai", /handmade gifts[^]*\(\/work\/cozycraft\)/],
     ["Did you build Ashirwad Hampers?", /gifting store[^]*\(\/work\/ashirwad-hampers\)/],
-    ["Can I see your portfolio?", /LUXE[^]*CozyCraft[^]*FinFlow[^]*Ashirwad Hampers[^]*\(\/work\)/],
+    ["Can I see your portfolio?", /LUXE[^]*CozyCraft[^]*DukaanX[^]*Ashirwad Hampers[^]*\(\/work\)/],
     ["what do you do", /design and build websites/],
     ["Can you make an e-commerce store?", /E-Commerce Systems/],
     ["do you build web apps?", /dashboards, client portals/i],

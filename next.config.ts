@@ -10,11 +10,12 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  // Addresses of the first logo and share card, which search engines and link previews may still hold
+  // Old addresses that search engines and link previews may still hold: the first logo and share card, and a project since replaced
   redirects: async () => [
     { source: "/icon.svg", destination: "/favicon.svg", permanent: true },
     { source: "/opengraph-image", destination: "/share-card.jpg", permanent: true },
     { source: "/twitter-image", destination: "/share-card.jpg", permanent: true },
+    { source: "/work/finflow", destination: "/work", permanent: true },
   ],
   headers: async () => [{ source: "/:path*", headers: securityHeaders }],
 };

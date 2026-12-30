@@ -120,7 +120,7 @@ export function MobileNav({
           className="tone-dusty clay fixed inset-x-3 top-3 z-[2000] flex max-h-[calc(100dvh-24px)] origin-top flex-col overflow-y-auto rounded-[32px] p-3 md:inset-x-6 md:top-4 lg:hidden"
         >
           <p className="title flex h-11 shrink-0 items-center px-4 text-[17px]" aria-hidden="true">
-            DEADCODE.LABS
+            DEADCODE LABS
           </p>
 
           <nav aria-label="Mobile" className="mt-3 flex flex-col gap-2">

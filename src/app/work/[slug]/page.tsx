@@ -1,10 +1,12 @@
 import { notFound } from "next/navigation";
 import { ArrowLeft, Check, ExternalLink } from "lucide-react";
+import { FaGooglePlay } from "react-icons/fa6";
 import Link from "next/link";
 import Image from "next/image";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
-import { projects } from "@/data/projects";
+import { PROJECT_IMAGE, caseStudy, projects, type CaseStudySection } from "@/data/projects";
+import { cn } from "@/lib/utils";
 import {
   ORGANIZATION_ID,
   absoluteUrl,
@@ -35,6 +37,53 @@ export async function generateMetadata({ params }: Props) {
   });
 }
 
+function GooglePlayButton({ href }: { href: string }) {
+  return (
+    <Button asChild size="lg">
+      <a href={href} target="_blank" rel="noopener noreferrer">
+        <FaGooglePlay className="h-[18px] w-[18px]" aria-hidden="true" />
+        Download on Google Play
+        <span className="sr-only">(opens in a new tab)</span>
+      </a>
+    </Button>
+  );
+}
+
+/** A heading on the left and its text or points on the right, as two cells of the page's grid. */
+function StorySection({ section, first }: { section: CaseStudySection; first: boolean }) {
+  const { title, lead, text, points, numbered } = section;
+  const List = numbered ? "ol" : "ul";
+
+  return (
+    <>
+      <h2 className={cn("title text-[24px] lg:col-span-4 lg:text-[28px]", !first && "mt-12 md:mt-20")}>{title}</h2>
+      <div className={cn("grid gap-6 lg:col-span-8", !first && "lg:mt-20")}>
+        {lead && <p className="max-w-[60ch] text-[20px] leading-[1.6] text-ink md:text-[26px]">{lead}</p>}
+        {text && <p className="max-w-[62ch] text-[18px] leading-[1.7] text-ink-soft md:text-[21px]">{text}</p>}
+        {points && (
+          <List className="grid gap-3.5">
+            {points.map((point, i) => (
+              <li key={point.title} className={cn("tone-peach clay flex gap-4 rounded-[22px] px-5 py-4 text-[17px] font-medium md:text-[19px]", point.text ? "items-start" : "items-center")}>
+                <span className="clay-btn flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[15px] font-semibold" aria-hidden="true">
+                  {numbered ? i + 1 : <Check className="h-4 w-4" strokeWidth={3} />}
+                </span>
+                {point.text ? (
+                  <div>
+                    <h3>{point.title}</h3>
+                    <p className="mt-1.5 max-w-[60ch] text-[16px] font-normal leading-relaxed text-ink-soft md:text-[17px]">{point.text}</p>
+                  </div>
+                ) : (
+                  point.title
+                )}
+              </li>
+            ))}
+          </List>
+        )}
+      </div>
+    </>
+  );
+}
+
 export default async function ProjectPage({ params }: Props) {
   const { slug } = await params;
   const projectIndex = projects.findIndex((p) => p.slug === slug);
@@ -53,7 +102,7 @@ export default async function ProjectPage({ params }: Props) {
   const jsonLd = [
     {
       "@context": "https://schema.org",
-      "@type": "CreativeWork",
+      "@type": project.onGooglePlay ? "MobileApplication" : "CreativeWork",
       "@id": `${pageUrl}#work`,
       name: project.title,
       headline: `${project.title} — ${project.category}`,
@@ -61,6 +110,7 @@ export default async function ProjectPage({ params }: Props) {
       url: pageUrl,
       ...(project.image && { image: absoluteUrl(project.image) }),
       ...(liveSite && { sameAs: liveSite }),
+      ...(project.onGooglePlay && { operatingSystem: "Android", applicationCategory: "BusinessApplication", installUrl: liveSite }),
       keywords: project.technology.join(", "),
       creator: { "@id": ORGANIZATION_ID },
     },
@@ -90,7 +140,8 @@ export default async function ProjectPage({ params }: Props) {
             <div className="mt-8 grid gap-8 lg:grid-cols-12 lg:items-end">
               <p className="max-w-2xl text-[19px] leading-relaxed text-ink md:text-[23px] lg:col-span-7">{project.shortDescription}</p>
               <div className="flex flex-col items-start gap-5 lg:col-span-5 lg:items-end">
-                {liveSite && (
+                {liveSite && project.onGooglePlay && <GooglePlayButton href={liveSite} />}
+                {liveSite && !project.onGooglePlay && (
                   <Button asChild size="lg">
                     <a href={liveSite} target="_blank" rel="noopener noreferrer">
                       Visit Live Site
@@ -112,13 +163,13 @@ export default async function ProjectPage({ params }: Props) {
 
           <div className="tone-peach clay mt-12 rounded-[30px] p-2.5 md:mt-16 md:rounded-[52px] md:p-5">
             {project.image ? (
-              <div className="relative aspect-[16/10] overflow-hidden rounded-[21px] md:rounded-[34px]">
+              <div className="relative overflow-hidden rounded-[21px] bg-well md:rounded-[34px]">
                 <Image
                   src={project.image}
-                  alt={`The ${project.title} website on a desktop browser and a phone`}
-                  fill
-                  sizes="(max-width: 1400px) 94vw, 1300px"
-                  className="object-cover"
+                  alt={project.imageAlt ?? project.title}
+                  {...PROJECT_IMAGE}
+                  sizes="(min-width: 1400px) 1264px, (min-width: 768px) calc(100vw - 104px), calc(100vw - 68px)"
+                  className="h-auto w-full"
                   preload
                 />
                 <span className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_4px_6px_14px_rgba(60,47,58,0.38)]" aria-hidden="true" />
@@ -131,24 +182,22 @@ export default async function ProjectPage({ params }: Props) {
           </div>
 
           <div className="mt-20 grid grid-cols-1 gap-x-14 gap-y-5 md:mt-28 lg:grid-cols-12">
-            <h2 className="title text-[24px] lg:col-span-4 lg:text-[28px]">The Challenge</h2>
-            <p className="max-w-[60ch] text-[20px] leading-[1.6] text-ink md:text-[26px] lg:col-span-8">{project.challenge}</p>
-
-            <h2 className="title mt-12 text-[24px] md:mt-20 lg:col-span-4 lg:text-[28px]">The Approach</h2>
-            <p className="max-w-[62ch] text-[18px] leading-[1.7] text-ink-soft md:text-[21px] lg:col-span-8 lg:mt-20">{project.approach}</p>
-
-            <h2 className="title mt-12 text-[24px] md:mt-20 lg:col-span-4 lg:text-[28px]">Key Features</h2>
-            <ul className="grid gap-3.5 lg:col-span-8 lg:mt-20">
-              {project.features.map((feature) => (
-                <li key={feature} className="tone-peach clay flex items-center gap-4 rounded-[22px] px-5 py-4 text-[17px] font-medium md:text-[19px]">
-                  <span className="clay-btn flex h-7 w-7 shrink-0 items-center justify-center rounded-full" aria-hidden="true">
-                    <Check className="h-4 w-4" strokeWidth={3} />
-                  </span>
-                  {feature}
-                </li>
-              ))}
-            </ul>
+            {caseStudy(project).map((section, i) => (
+              <StorySection key={section.title} section={section} first={i === 0} />
+            ))}
           </div>
+
+          {liveSite && project.onGooglePlay && (
+            <section aria-labelledby="live-application" className="tone-dusty clay mt-20 flex flex-col items-start gap-7 rounded-[30px] p-7 md:mt-28 md:rounded-[42px] md:p-12 lg:flex-row lg:items-center lg:justify-between">
+              <div>
+                <h2 id="live-application" className="display text-[length:clamp(32px,4.4vw,60px)]">Live on Google Play.</h2>
+                <p className="mt-4 max-w-[48ch] text-[17px] leading-relaxed text-ink-soft md:text-[19px]">
+                  {project.title} is a published app that you can install on your own phone today.
+                </p>
+              </div>
+              <GooglePlayButton href={liveSite} />
+            </section>
+          )}
 
           <nav aria-label="More projects" className="mt-24 grid grid-cols-1 gap-5 sm:grid-cols-2 md:mt-32">
             {[

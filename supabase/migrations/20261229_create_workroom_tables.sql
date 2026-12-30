@@ -131,7 +131,7 @@ from (values
   ('policy', 'Quotes are not contracts', 'Prices on the website are starting prices and indicative ranges. A written proposal or signed agreement governs every project.', 190),
   ('project', 'LUXE', 'A real-estate web experience built around property discovery, featured residences, global destinations and an enquiry flow. Live: https://luxe-real-estate-blond.vercel.app/ Case study: /work/luxe-real-estate', 200),
   ('project', 'CozyCraft', 'An online store for a small-batch handmade gifts brand in India, with category browsing, search, wishlist, cart and order tracking. Live: https://www.cozycrafts.shop/ Case study: /work/cozycraft', 210),
-  ('project', 'FinFlow', 'A financial analytics dashboard with revenue and user charts, transactions, customers and reports. Live: https://fin-flow-saa-s-analytics-dashboard.vercel.app/ Case study: /work/finflow', 220),
+  ('project', 'DukaanX', 'The studio''s own Android app for shop owners, with billing, stock, purchases, customer credit, expenses and reports. It works offline. Live: https://play.google.com/store/apps/details?id=com.dukaanx.dukaanx Case study: /work/dukaanx', 220),
   ('project', 'Ashirwad Hampers', 'A gifting store for handmade hampers, wedding boxes and resin art, with a cart and WhatsApp contact. Live: https://www.ashirwadhampers.store/ Case study: /work/ashirwad-hampers', 230),
   ('faq', 'What services do you offer?', 'We design and build websites, e-commerce stores, web applications, SaaS products, AI assistants and workflow automation. If you tell us what you''re trying to achieve, we can point you to the right fit. You can also see everything on our [services page](/services).', 240),
   ('faq', 'How much does a website cost?', 'For projects in India:

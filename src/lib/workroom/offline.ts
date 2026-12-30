@@ -124,8 +124,8 @@ const MORE: Partial<Record<NonNullable<Context["topic"]>, string[]>> = {
   international: ["Not confirmed yet"],
   ai: ["AI Product Design", "Workflow Automation"],
   automation: ["AI Product Design"],
-  software: ["FinFlow", "SaaS & Systems"],
-  saas: ["SaaS & Systems", "FinFlow"],
+  software: ["DukaanX", "SaaS & Systems"],
+  saas: ["SaaS & Systems", "Web Applications"],
   ecommerce: ["CozyCraft", "Ashirwad Hampers"],
   services: ["Web Experiences", "E-Commerce Systems", "Web Applications", "AI Product Design", "Workflow Automation", "SaaS & Systems"],
   team: ["About DEADCODE LABS", "Registration"],
@@ -140,7 +140,7 @@ function findEntry({ entries }: StudioKnowledge, title: string) {
 /** Facts are written for the AI, so turn their addresses into links a visitor can use. */
 const withLinks = (body: string) =>
   body
-    .replace(/\s*Live: (https:\/\/\S+)\s*Case study: (\/\S+)$/, "\n\n[Read the case study]($2) or [visit the live site]($1).")
+    .replace(/\s*Live: (https:\/\/\S+)\s*Case study: (\/\S+)$/, (_, live: string, study: string) => `\n\n[Read the case study](${study}) or [${live.startsWith("https://play.google.com/") ? "get it on Google Play" : "visit the live site"}](${live}).`)
     .replace(/Full policy: (\/\S+)$/, "[Read the full policy]($1)");
 
 const describe = (entry: KnowledgeEntry) => (entry.category === "faq" ? entry.body : `**${entry.title}**: ${withLinks(entry.body)}`);
@@ -172,7 +172,7 @@ function portfolio({ entries }: StudioKnowledge) {
   return projects.length ? `Here is some of our work:\n\n${projects.map((p) => `- **${p.title}**: ${p.body.split(" Live: ")[0]}`).join("\n")}\n\n[See the case studies](/work)` : undefined;
 }
 
-/** A project mentioned by name, however it is spaced: "fin flow", "cozy crafts". */
+/** A project mentioned by name, however it is spaced: "dukaan x", "cozy crafts". */
 function namedProject(asked: string, { entries }: StudioKnowledge) {
   const words = asked.split(" ");
   const joined = words.join("");
