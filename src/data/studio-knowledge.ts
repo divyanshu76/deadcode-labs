@@ -46,6 +46,20 @@ const PENDING = `${PENDING_TERMS.slice(0, -1).join(", ")}, and ${PENDING_TERMS.a
 
 const entry = (category: KnowledgeCategory, title: string, body: string): KnowledgeEntry => ({ category, title, body });
 
+/** Projects we no longer show. An old database row about one is ignored, and a question about one is pointed to DukaanX. */
+export const RETIRED_PROJECTS = ["FinFlow"];
+
+const isRetired = (title: string) => RETIRED_PROJECTS.some((name) => name.toLowerCase() === title.toLowerCase().replace(/[^a-z0-9]/g, ""));
+
+/** Leaves out retired projects, so an old row that is published again by mistake still can't reach a visitor. */
+export const withoutRetired = ({ entries, prices }: StudioKnowledge): StudioKnowledge => ({
+  entries: entries.filter((e) => e.category !== "project" || !isRetired(e.title)),
+  prices,
+});
+
+const DUKAANX_LISTING = "https://play.google.com/store/apps/details?id=com.dukaanx.dukaanx";
+const DOWNLOAD_DUKAANX = `[Download DukaanX on Google Play](${DUKAANX_LISTING})`;
+
 export const BUNDLED_KNOWLEDGE: StudioKnowledge = {
   prices: [
     ...INDIA_PLANS.map((plan): PriceEntry => ({
@@ -86,7 +100,7 @@ export const BUNDLED_KNOWLEDGE: StudioKnowledge = {
 
     entry("project", "LUXE", "A real-estate web experience built around property discovery, featured residences, global destinations and an enquiry flow. Live: https://luxe-real-estate-blond.vercel.app/ Case study: /work/luxe-real-estate"),
     entry("project", "CozyCraft", "An online store for a small-batch handmade gifts brand in India, with category browsing, search, wishlist, cart and order tracking. Live: https://www.cozycrafts.shop/ Case study: /work/cozycraft"),
-    entry("project", "DukaanX", "The studio's own Android app for shop owners, with billing, stock, purchases, customer credit, expenses and reports. It works offline. Live: https://play.google.com/store/apps/details?id=com.dukaanx.dukaanx Case study: /work/dukaanx"),
+    entry("project", "DukaanX", `The studio's own Android app for shop owners, with billing, stock, purchases, customer credit, expenses and reports. It works offline. Live: ${DUKAANX_LISTING} Case study: /work/dukaanx`),
     entry("project", "Ashirwad Hampers", "A gifting store for handmade hampers, wedding boxes and resin art, with a cart and WhatsApp contact. Live: https://www.ashirwadhampers.store/ Case study: /work/ashirwad-hampers"),
 
     entry("faq", "What services do you offer?", "We design and build websites, e-commerce stores, web applications, SaaS products, AI assistants and workflow automation. If you tell us what you're trying to achieve, we can point you to the right fit. You can also see everything on our [services page](/services)."),
@@ -104,6 +118,27 @@ export const BUNDLED_KNOWLEDGE: StudioKnowledge = {
     entry("faq", "What are your payment terms?", `The advance, milestones, payment methods and taxes need to be confirmed for your project, and your written proposal sets them out. ${REFUND_POLICY.short}\n\n${QUOTE_LINK}`),
     entry("faq", "Do you provide maintenance?", "Yes, by agreement. Ongoing maintenance isn't included by default after launch, but it can be written into your project agreement or set up as a separate contract. The charges are confirmed for each project."),
     entry("faq", "How can I start a project?", `[Send us your project brief](/start-a-project): it covers the project type, details, budget and contact information. You can also email ${STUDIO_EMAIL}.`),
+
+    // DukaanX, checked against the app's code and its Google Play listing. lib/workroom/dukaanx.ts chooses between these by title.
+    entry("faq", "What is DukaanX?", `DukaanX is our own Android app for running a shop. It keeps billing, stock, purchases, customer udhaar, expenses and reports together on your phone. It works offline, in English and Hindi.\n\nYou can also [read the case study](/work/dukaanx).\n\n${DOWNLOAD_DUKAANX}`),
+    entry("faq", "What problem does DukaanX solve?", "Small shops often keep bills, stock and udhaar in separate notebooks, so it's hard to know what sold, what is running out and who still owes money. DukaanX keeps those records together: saving a bill also updates the stock, and the customer's balance if it was on credit. It works without internet and needs no account."),
+    entry("faq", "Who is DukaanX for?", "DukaanX is for owners of small retail shops who look after billing, stock and customer credit themselves. It handles loose items by weight or volume as well as packed ones, so it suits grocery and general stores."),
+    entry("faq", "What are the main features of DukaanX?", `With DukaanX you can:\n\n- **Bill**: make bills and PDF invoices\n- **Payments**: record cash, UPI or udhaar\n- **Stock**: track items, scan barcodes and get optional low-stock alerts\n- **Udhaar**: keep a ledger for each customer\n- **Purchases**: record suppliers and what you owe them\n- **Expenses and reports**: see sales and estimated profit\n- **Backup**: save your records to a file and restore them\n\nIt works offline, in English and Hindi.\n\n${DOWNLOAD_DUKAANX}`),
+    entry("faq", "How can I manage my shop with DukaanX?", `Enter your shop's name in DukaanX, choose English or Hindi, and add your items with their prices and stock. Then make a bill for each sale: stock and customer balances update as you save it. Record purchases and expenses as they happen, and open Reports to see how the shop is doing.\n\n${DOWNLOAD_DUKAANX}`),
+    entry("faq", "Can I create bills in DukaanX?", "Yes. In DukaanX you scan, search or type each item, add a discount if you want, and record whether the customer paid by cash, UPI or udhaar. You can share the bill as a PDF invoice. If a bill was a mistake, you can void it, which returns the stock and reverses any udhaar."),
+    entry("faq", "Does DukaanX support barcode scanning?", "Yes. DukaanX scans product barcodes with your phone's camera, so you can add items to a bill quickly. You can also save a barcode with each item in your stock list."),
+    entry("faq", "Can I manage udhaar in DukaanX?", "Yes. DukaanX keeps a ledger for each customer, showing the udhaar given, the payments received and the balance still due. You can share a PDF receipt or statement, or send the customer a text reminder."),
+    entry("faq", "Can I manage inventory in DukaanX?", "Yes. In DukaanX you save each item with its price and stock, and add a barcode if you like. Stock goes down when you save a bill and up when you record a purchase. It handles pieces and loose goods in grams, kilograms, millilitres or litres, and can alert you when an item runs low."),
+    entry("faq", "Can I record purchases and suppliers in DukaanX?", "Yes. DukaanX records what you buy from each supplier, what you have paid and what you still owe. Saving a purchase adds the items to your stock, and you can create a PDF purchase record or supplier statement."),
+    entry("faq", "Can I track expenses and profit in DukaanX?", "Yes. You can record shop expenses such as rent, salaries, electricity and transport in DukaanX. Its reports show sales, bills, udhaar, expenses and profit for today, the last 7 days or the last 30 days. The profit is an estimate, and it's more accurate when your items have cost prices."),
+    entry("faq", "Does DukaanX process UPI payments?", "No. DukaanX only records how a customer paid: cash, UPI or udhaar. It doesn't process UPI payments, transfer money or connect to your bank. Take the payment in your usual way, then record it with the bill."),
+    entry("faq", "Does DukaanX work offline?", "Yes. DukaanX works fully offline: your shop's records are stored on your phone, so you can bill, check stock and see udhaar without internet."),
+    entry("faq", "Can I back up my DukaanX data?", "Yes. Your DukaanX records stay on your phone, with no account and no automatic cloud backup. You can save a backup file somewhere safe, such as Google Drive, and restore it later. Do this regularly, because uninstalling the app deletes its data. Restoring a backup replaces the records already in the app."),
+    entry("faq", "Can I create PDF documents in DukaanX?", "Yes. DukaanX makes PDF invoices, payment receipts, customer statements, purchase records and supplier statements. You can save them or share them through other apps, such as WhatsApp or email."),
+    entry("faq", "Is DukaanX available in Hindi?", "Yes. DukaanX is available in English and Hindi, including its bills and PDF documents."),
+    entry("faq", "How can I download DukaanX?", `DukaanX is available on Google Play for phones with Android 7.0 or later. We haven't published an iPhone or computer version.\n\n${DOWNLOAD_DUKAANX}`),
+    entry("faq", "Is DukaanX free?", `Google Play currently lists DukaanX as free to install, with no in-app purchases. We haven't published any subscription or paid plan. For anything about future pricing, please ask the studio to confirm.\n\n${DOWNLOAD_DUKAANX}`),
+    entry("faq", "Who developed DukaanX?", "DukaanX was designed and developed by us, DEADCODE LABS. It's our own product, and it's published on Google Play under DeadCode Labs. You can [read the case study](/work/dukaanx)."),
   ],
 };
 
