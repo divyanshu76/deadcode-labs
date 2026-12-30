@@ -1,4 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": { "deploymentEnabled": { "feat/dukaanx-portfolio": false } },
   "crons": [{ "path": "/api/health/database", "schedule": "0 4 * * *" }]
 }

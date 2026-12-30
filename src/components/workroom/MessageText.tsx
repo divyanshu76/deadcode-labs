@@ -5,7 +5,9 @@ import { MAIN_WHATSAPP, QUOTE_WHATSAPP } from "@/data/business";
 import { projects } from "@/data/projects";
 import { SITE_URL } from "@/lib/seo";
 
-const PROJECT_HOSTS = projects.flatMap((p) => (p.liveUrl ? [new URL(p.liveUrl).host] : []));
+/** A project's own site may be linked to any page; on Google Play, only the project's listing. */
+const PROJECT_HOSTS = projects.flatMap((p) => (p.liveUrl && !p.onGooglePlay ? [new URL(p.liveUrl).host] : []));
+const APP_LISTINGS = projects.flatMap((p) => (p.liveUrl && p.onGooglePlay ? [p.liveUrl] : []));
 
 /** Links only go to this site, the studio's contact details and its live projects. */
 function safeHref(raw: string): string | null {
@@ -17,7 +19,7 @@ function safeHref(raw: string): string | null {
     if (url.origin + url.pathname === MAIN_WHATSAPP.url) return MAIN_WHATSAPP.url;
     // Always the studio's own prefilled message, whatever text the reply carried
     if (url.origin + url.pathname === QUOTE_WHATSAPP.url) return QUOTE_WHATSAPP.href;
-    if (url.protocol === "https:" && PROJECT_HOSTS.includes(url.host)) return url.href;
+    if (url.protocol === "https:" && (PROJECT_HOSTS.includes(url.host) || APP_LISTINGS.includes(url.href))) return url.href;
   } catch {
     /* not a link */
   }

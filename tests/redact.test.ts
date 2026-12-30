@@ -63,6 +63,8 @@ test("prices, budgets, dates and ordinary questions are untouched", () => {
 
 test("the studio's own published details survive in earlier replies", () => {
   for (const { title, body } of BUNDLED_KNOWLEDGE.entries) assert.equal(redact(body), body, title);
+  // Only the exact published link is kept whole
+  assert.equal(redact("https://play.google.com/store/apps/details?id=com.dukaanx.dukaanx&token=abc"), "https://play.google.com/store/apps/details");
 });
 
 test("a very long hostile message is handled quickly", () => {

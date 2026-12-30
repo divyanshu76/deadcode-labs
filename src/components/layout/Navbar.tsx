@@ -24,7 +24,7 @@ const MOBILE_LINKS = [...NAV_LINKS, { name: "Start a Project", href: "/#start-pr
 function Wordmark({ onClick }: { onClick?: () => void }) {
   return (
     <Link href="/" onClick={onClick} className="title rounded-md text-[17px] text-ink">
-      DEADCODE<span className="text-accent">.</span>LABS
+      DEADCODE LABS
     </Link>
   );
 }

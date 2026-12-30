@@ -109,7 +109,7 @@ export function Preloader() {
           ))}
         </div>
         <p className="preloader-brand display text-center text-[clamp(34px,8.5vw,72px)] text-ivory">
-          DEADCODE <span className="text-dusty">SPACE</span>
+          DEADCODE <span className="text-dusty">LABS</span>
         </p>
         <div
           className="preloader-track"

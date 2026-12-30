@@ -1,4 +1,5 @@
 import { MAIN_WHATSAPP, QUOTE_WHATSAPP, STUDIO_EMAIL, UDYAM_REGISTRATION } from "@/data/business";
+import { projects } from "@/data/projects";
 
 /**
  * Takes private details out of a message before it goes to an outside AI
@@ -15,6 +16,9 @@ const STUDIO_NUMBERS = new Set([
   ...[MAIN_WHATSAPP, QUOTE_WHATSAPP].flatMap(({ url }) => [digits(url), digits(url).slice(-10)]),
   UDYAM_REGISTRATION.split("-").at(-1),
 ]);
+
+/** Published project links, whose "?" or "#" part is needed to open the right page. */
+const PROJECT_LINKS = new Set(projects.flatMap((p) => p.liveUrl ?? []));
 
 const DATE = /^(\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/. ]\d{1,2}[-/. ]\d{4})$/;
 /** "30000 - 35000": two round amounts, which no phone number looks like. */
@@ -38,9 +42,9 @@ const RULES: Rule[] = [
   [/-----BEGIN [^-]+-----[\s\S]*?(?:-----END [^-]+-----|$)/g, "[secret removed]"],
   [/\b(?:sk|pk|rk|re|whsec|gh[a-z]|github_pat|glpat|xox[a-z]|sbp|vcp)[-_][\w-]{10,}/gi, "[secret removed]"],
   [/\b(?:AIza[\w-]{20,}|AKIA[A-Z0-9]{12,}|eyJ[\w-]{8,}\.[\w.-]+)/g, "[secret removed]"],
-  // Links keep their page but lose sign-in details and anything after "?" or "#"
+  // Links keep their page but lose sign-in details and anything after "?" or "#", unless they are our own projects'
   [/\b(https?:\/\/)[^\s/@]+@/gi, "$1"],
-  [/\b(https?:\/\/[^\s?#]+)[?#][^\s)]*/gi, "$1"],
+  [/\b(https?:\/\/[^\s?#]+)[?#][^\s)]*/gi, (match, page) => (PROJECT_LINKS.has(match) ? match : page)],
   // Email addresses, plain and disguised
   [/[\p{L}\p{N}._%+'-]{1,64}@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu, (match) => (match.toLowerCase() === STUDIO_EMAIL ? match : "[email removed]")],
   [/[\w.+-]{1,64}\s*(?:[[(]\s*at\s*[\])]|\s+at\s+)\s*[\w-]+\s*(?:[[(]\s*dot\s*[\])]|\s+dot\s+)\s*[a-z]{2,}(?:\s+dot\s+[a-z]{2,})?/gi, "[email removed]"],

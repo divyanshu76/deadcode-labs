@@ -1,7 +1,8 @@
 "use client";
 
-import { motion, useReducedMotion, type Variants } from "motion/react";
+import { motion, type Variants } from "motion/react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { FaGooglePlay } from "react-icons/fa6";
 import Link from "next/link";
 import Image from "next/image";
 import { Container } from "@/components/ui/Container";
@@ -9,11 +10,9 @@ import { Button } from "@/components/ui/Button";
 import { Reveal, RevealGroup, RevealItem, Words } from "@/components/ui/Reveal";
 import { Section, type Tone } from "@/components/ui/Section";
 import { TiltCard } from "@/components/ui/TiltCard";
-import { projects } from "@/data/projects";
-import { EASE_IN_OUT_QUART, EASE_OUT_EXPO, IN_VIEW } from "@/lib/motion";
+import { PROJECT_IMAGE, projects, type Project } from "@/data/projects";
+import { EASE_OUT_EXPO } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-
-type Project = (typeof projects)[number];
 
 const FRAME_TONES: Tone[] = ["dusty", "ivory", "plum", "peach"];
 
@@ -22,15 +21,21 @@ const FRAME: Variants = {
   visible: { opacity: 1, y: 0, transition: { duration: 1.1, ease: EASE_OUT_EXPO } },
 };
 
-/** The picture opens upwards inside its frame, like a shutter. */
-const unveil = (still: boolean): Variants => ({
-  hidden: { clipPath: "inset(100% 0% 0% 0%)" },
-  visible: { clipPath: "inset(0% 0% 0% 0%)", transition: still ? { duration: 0 } : { duration: 1.3, ease: EASE_IN_OUT_QUART, delay: 0.1 } },
-});
+/**
+ * A shutter in front of the picture, which lifts as the frame arrives. The picture
+ * itself is never clipped: browsers don't lazy-load an image that is clipped away,
+ * so it would only start downloading once the shutter was already moving.
+ */
+const SHUTTER: Variants = {
+  hidden: { scaleY: 1 },
+  visible: { scaleY: 0, transition: { duration: 0.9, ease: EASE_OUT_EXPO } },
+};
+
+/** Pictures start as soon as their frame enters the screen, sooner than text does. */
+const PICTURE_IN_VIEW = { once: true } as const;
 
 /** One case study: the whole picture in a clay frame of the same shape, beside its story. */
 function ProjectRow({ project, index, eager }: { project: Project; index: number; eager: boolean }) {
-  const reducedMotion = useReducedMotion();
   const reversed = index % 2 === 1;
 
   return (
@@ -39,27 +44,28 @@ function ProjectRow({ project, index, eager }: { project: Project; index: number
         maxTilt={3}
         initial="hidden"
         whileInView="visible"
-        viewport={IN_VIEW}
+        viewport={PICTURE_IN_VIEW}
         variants={FRAME}
         className={cn(
           `tone-${FRAME_TONES[index % FRAME_TONES.length]} clay clay-lift rounded-[30px] p-2.5 md:rounded-[42px] md:p-4 lg:col-span-7`,
           reversed && "lg:order-2"
         )}
       >
-        <div className="relative aspect-[16/10] overflow-hidden rounded-[21px] bg-well md:rounded-[28px]">
+        <div className="relative overflow-hidden rounded-[21px] bg-well md:rounded-[28px]">
           {project.image ? (
-            <motion.div variants={eager ? undefined : unveil(reducedMotion ?? false)} className="absolute inset-0">
+            <>
               <Image
                 src={project.image}
-                alt={`The ${project.title} website on a desktop browser and a phone`}
-                fill
+                alt={project.imageAlt ?? project.title}
+                {...PROJECT_IMAGE}
                 loading={eager ? "eager" : "lazy"}
-                sizes="(max-width: 1024px) 100vw, 58vw"
-                className="object-cover"
+                sizes="(min-width: 1400px) 705px, (min-width: 1024px) 51vw, (min-width: 768px) calc(100vw - 96px), calc(100vw - 68px)"
+                className="h-auto w-full"
               />
-            </motion.div>
+              {!eager && <motion.span variants={SHUTTER} className="absolute inset-0 origin-top bg-well" aria-hidden="true" />}
+            </>
           ) : (
-            <div className="absolute inset-0 flex items-center justify-center">
+            <div className="flex aspect-video items-center justify-center">
               <span className="display text-3xl text-ink-muted">{project.title}</span>
             </div>
           )}
@@ -93,7 +99,16 @@ function ProjectRow({ project, index, eager }: { project: Project; index: number
               <span className="sr-only">: {project.title}</span>
             </Link>
           </Button>
-          {project.liveUrl && (
+          {project.liveUrl && project.onGooglePlay && (
+            <Button variant="outline" asChild>
+              <a href={project.liveUrl} target="_blank" rel="noopener noreferrer">
+                <FaGooglePlay className="h-4 w-4" aria-hidden="true" />
+                Download on Google Play
+                <span className="sr-only">(opens in a new tab)</span>
+              </a>
+            </Button>
+          )}
+          {project.liveUrl && !project.onGooglePlay && (
             <a
               href={project.liveUrl}
               target="_blank"

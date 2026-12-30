@@ -15,6 +15,7 @@ the preloader assembles.
 
 - `icons.js`: the icon models. Add one to `ICONS`, then use its name with `<ClayIcon name="…" />`.
 - `studio.js`: camera, light and the accumulated soft-shadow renderer.
-- `projects.js`: the portfolio images (`public/projects/*.webp`). They show the
+- `projects.js`: the first set of portfolio images. The site now uses the supplied
+  mock-ups in `public/projects/*-showcase.webp` instead. This set shows the
   real sites: replace the two captures in `screens/` (desktop 1360×850, phone
   390×844), then open `?save=luxe` (or another project's name).
