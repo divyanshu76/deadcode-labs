@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
-import { FaWhatsapp } from "react-icons/fa6";
+import { FaGooglePlay, FaWhatsapp } from "react-icons/fa6";
 import { MAIN_WHATSAPP, QUOTE_WHATSAPP } from "@/data/business";
 import { projects } from "@/data/projects";
 import { SITE_URL } from "@/lib/seo";
@@ -43,10 +43,11 @@ function inline(text: string): ReactNode[] {
     const content = label ?? url?.replace(/^https:\/\/|\/$/g, "") ?? email;
     const className = "font-semibold text-accent underline underline-offset-[3px] [overflow-wrap:anywhere]";
     if (!href) out.push(content);
-    else if (href === QUOTE_WHATSAPP.href) {
+    else if (href === QUOTE_WHATSAPP.href || (label && APP_LISTINGS.includes(href))) {
+      const Icon = href === QUOTE_WHATSAPP.href ? FaWhatsapp : FaGooglePlay;
       out.push(
         <a key={match.index} href={href} target="_blank" rel="noopener noreferrer" className="clay-btn my-1 inline-flex min-h-12 max-w-full items-center gap-2.5 rounded-full px-5 py-2.5 text-[15px] font-semibold leading-tight">
-          <FaWhatsapp className="h-5 w-5 shrink-0" aria-hidden="true" />
+          <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
           {label ?? "Get a quotation on WhatsApp"}
           <span className="sr-only">(opens in a new tab)</span>
         </a>

@@ -77,6 +77,15 @@ Follow-ups such as "and for an online store?", "the second one" or "aur batao" a
 out from the visitor's messages in the current chat, sent with each question. Nothing is
 stored on the server, and our own earlier replies are ignored because the browser sends them.
 
+**DukaanX** has its own file, `dukaanx.ts`, which is asked first because the app shares words
+such as bills, payments and Android with our services. It recognises the name however it is
+spelt, keeps "does it work offline?" on the app while the app is being discussed, and picks
+an approved DukaanX entry by its title. When the app changes, edit those entries.
+
+**To retire a project,** remove its entry and add its name to `RETIRED_PROJECTS` in
+`src/data/studio-knowledge.ts`. Its old database row is then ignored, the update SQL unpublishes
+it, and a question about it is pointed to DukaanX.
+
 It works with the database down. It can't give advice or handle a question no topic covers.
 
 **When an answer is wrong,** add the question to `tests/workroom-questions.test.ts`, then a

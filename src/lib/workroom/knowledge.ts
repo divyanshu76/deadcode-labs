@@ -1,6 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { z } from "zod";
-import { BUNDLED_KNOWLEDGE, KNOWLEDGE_CATEGORIES, type StudioKnowledge } from "@/data/studio-knowledge";
+import { BUNDLED_KNOWLEDGE, KNOWLEDGE_CATEGORIES, withoutRetired, type StudioKnowledge } from "@/data/studio-knowledge";
 import { getServerSupabaseClient } from "@/lib/supabase/server";
 
 /** How long an edit made in Supabase can take to reach visitors. */
@@ -36,7 +36,8 @@ const cachedKnowledge = unstable_cache(fetchKnowledge, ["studio-knowledge"], { r
 /** Published business information from Supabase, or the approved copy bundled with the site. */
 export async function getStudioKnowledge(): Promise<StudioKnowledge> {
   try {
-    return await cachedKnowledge();
+    // After the cache, so a copy saved before a project was retired is covered too
+    return withoutRetired(await cachedKnowledge());
   } catch (error) {
     console.warn("[workroom] Using bundled knowledge:", error instanceof Error ? error.message : "unknown");
     return BUNDLED_KNOWLEDGE;

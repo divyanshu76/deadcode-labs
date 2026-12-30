@@ -7,6 +7,7 @@
  */
 import { MAIN_WHATSAPP, PRICE_FACTORS, QUOTE_WHATSAPP, REFUND_POLICY, STUDIO_EMAIL } from "@/data/business";
 import type { KnowledgeEntry, PriceEntry, StudioKnowledge } from "@/data/studio-knowledge";
+import { dukaanxReply, namesRetiredProject, retiredReply } from "./dukaanx";
 import { canJoin, clauses, dropRefusals, labelOf, matchTopics, read, subjectOf, SURE, UNSURE, type Match, type Subject, type Topic } from "./intents";
 import { normalise } from "./language";
 import type { ChatMessage } from "./shared";
@@ -15,10 +16,12 @@ type Market = PriceEntry["market"];
 
 /** What the conversation is about so far. Rebuilt from the visitor's own messages each time and never stored. */
 interface Context {
-  topic?: Topic | "project" | "more" | "plan";
+  topic?: Topic | "project" | "more" | "plan" | "dukaanx";
   subject?: Subject;
   /** The last thing asked about a subject, so "what about a dashboard?" keeps asking it. */
   aspect?: "price" | "timeline";
+  /** DukaanX came up earlier in the chat, though something else was discussed since. */
+  knowsApp?: boolean;
   market: Market;
   /** Plans in the order just listed, for "the second one". */
   plans: string[];
@@ -138,12 +141,16 @@ function findEntry({ entries }: StudioKnowledge, title: string) {
 }
 
 /** Facts are written for the AI, so turn their addresses into links a visitor can use. */
-const withLinks = (body: string) =>
+const withLinks = ({ title, body }: KnowledgeEntry) =>
   body
-    .replace(/\s*Live: (https:\/\/\S+)\s*Case study: (\/\S+)$/, (_, live: string, study: string) => `\n\n[Read the case study](${study}) or [${live.startsWith("https://play.google.com/") ? "get it on Google Play" : "visit the live site"}](${live}).`)
+    .replace(/\s*Live: (https:\/\/\S+)\s*Case study: (\/\S+)$/, (_, live: string, study: string) =>
+      live.startsWith("https://play.google.com/")
+        ? `\n\n[Read the case study](${study})\n\n[Download ${title} on Google Play](${live})`
+        : `\n\n[Read the case study](${study}) or [visit the live site](${live}).`
+    )
     .replace(/Full policy: (\/\S+)$/, "[Read the full policy]($1)");
 
-const describe = (entry: KnowledgeEntry) => (entry.category === "faq" ? entry.body : `**${entry.title}**: ${withLinks(entry.body)}`);
+const describe = (entry: KnowledgeEntry) => (entry.category === "faq" ? entry.body : `**${entry.title}**: ${withLinks(entry)}`);
 
 function fromEntries(knowledge: StudioKnowledge, ...titles: string[]) {
   const found = titles.flatMap((title) => findEntry(knowledge, title) ?? []);
@@ -348,6 +355,12 @@ function converse(question: string, before: Context, knowledge: StudioKnowledge)
   if (THANKS.test(asked) || BYE.test(asked)) return keep(THANKS_REPLY);
   if (NO.test(asked)) return said(NO_REPLY);
 
+  // Our own app first: it shares words such as bills, payments and Android with our services
+  if (namesRetiredProject(asked)) return said(retiredReply(knowledge), { topic: "dukaanx", knowsApp: true });
+  const onDukaanX = before.topic === "dukaanx";
+  const app = dukaanxReply(onDukaanX && YES.test(asked) ? "how can I download it" : question, onDukaanX, knowledge);
+  if (app && !app.build) return said(app.reply, { topic: "dukaanx", subject: undefined, aspect: undefined, knowsApp: true });
+
   const give = (topic: Topic, subject?: Subject, market = before.market): Turn | undefined => {
     const reply = answerTopic(topic, subject, market, knowledge);
     if (!reply) return undefined;
@@ -356,6 +369,7 @@ function converse(question: string, before: Context, knowledge: StudioKnowledge)
     return said(reply, { topic, subject, aspect, market: topic === "international" ? "international" : market, plans: listed });
   };
 
+  if (app?.build) return give("mobileApp") ?? keep(HANDOFF);
   if (YES.test(asked)) return (before.offered[0] && give(before.offered[0])) || (before.topic ? said(NEXT_STEP, { topic: "start" }) : keep(GREETING_REPLY));
 
   const { wanted: wording, refused } = dropRefusals(read(question));
@@ -444,6 +458,10 @@ function converse(question: string, before: Context, knowledge: StudioKnowledge)
   }
 
   if (refused && !(best && best.confidence >= UNSURE)) return said(REFUSED, { topic: "start" });
+
+  // Back to DukaanX after talking about something else
+  const earlier = before.knowsApp && dukaanxReply(question, true, knowledge);
+  if (earlier && !earlier.build) return said(earlier.reply, { topic: "dukaanx", subject: undefined, aspect: undefined });
 
   // Not sure enough to answer: ask, rather than guess
   const options = matches.filter((m) => m.confidence >= UNSURE).slice(0, 3);

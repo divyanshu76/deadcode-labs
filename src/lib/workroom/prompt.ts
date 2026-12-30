@@ -1,5 +1,5 @@
 import { QUOTE_WHATSAPP } from "@/data/business";
-import type { KnowledgeCategory, PriceEntry, StudioKnowledge } from "@/data/studio-knowledge";
+import { RETIRED_PROJECTS, type KnowledgeCategory, type PriceEntry, type StudioKnowledge } from "@/data/studio-knowledge";
 
 const HEADINGS: Record<KnowledgeCategory, string> = {
   company: "Company",
@@ -21,6 +21,8 @@ Facts
 - Custom websites, advanced software, AI, automation, SaaS, enterprise work, international enquiries and anything outside the listed prices need a custom quotation. Offer it on WhatsApp by putting this link alone on the last line, exactly as written: [Get a quotation on WhatsApp](${QUOTE_WHATSAPP.url}). Never promise when the studio will reply or when a quotation will be ready.
 - Refunds: state the listed policy clearly and politely, without softening it or making exceptions. Always include that it remains subject to applicable legal requirements. Never say it overrides consumer law, and do not give legal advice.
 - Do not give delivery times. The schedule depends on the scope and is confirmed in the written proposal.
+- DukaanX is the studio's own Android app and its current featured product. It only records cash, UPI and udhaar payments: never say it processes payments, transfers money or connects to a bank. If a feature isn't listed for it, say the studio needs to confirm it.
+- ${RETIRED_PROJECTS.join(" and ")} is no longer part of the studio's featured work. If asked about it, say so politely, give no details, and mention DukaanX instead.
 - You cannot book calls, take payments, send messages, save details or check the status of a project. Do not say that you have.
 
 Conversation

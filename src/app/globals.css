@@ -179,6 +179,16 @@
    ============================================================ */
 
 @layer base {
+  /* Scrollbars are never drawn, on the page or in any panel. Overflow is left
+     alone, so wheel, touch and keyboard scrolling all still work. */
+  * {
+    scrollbar-width: none; /* Firefox, Chrome, Edge, Safari 18.2+ */
+    -ms-overflow-style: none; /* old Edge */
+  }
+  *::-webkit-scrollbar {
+    display: none; /* older Safari and Chrome */
+  }
+
   /* No one-word last lines */
   p {
     text-wrap: pretty;

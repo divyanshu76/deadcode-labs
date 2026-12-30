@@ -164,7 +164,7 @@ export default function WorkroomPanel({ chat, closing, onClose, onMinimise, onCl
         tabIndex={0}
         role="region"
         aria-label="Conversation"
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-5 pt-4 [scrollbar-color:var(--rose)_transparent] [scrollbar-width:thin] text-[16px] leading-[1.55]"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-5 pt-4 text-[16px] leading-[1.55]"
       >
         <div className="space-y-4">
           <p className="text-center text-[15px] text-ink-soft">A little help from the studio.</p>
